@@ -999,8 +999,8 @@ StatMonitor_ImportMovementHasteSamples()
 		parts := StrSplit(line, ",")
 		if (parts.Length < 2 || !IsInteger(parts[1]) || !IsInteger(parts[2]))
 			continue
-		slot := Integer(parts[1]), value := Min(Max(Integer(parts[2]), 0), 10)
-		if (slot < 0 || slot > 600)
+		slot := Integer(parts[1]), value := Integer(parts[2])
+		if (slot < 0 || slot > 600 || value < -1 || value > 10)
 			continue
 		buff_values["haste"][slot] := value
 		movement_haste_slots[slot] := 1
@@ -1061,7 +1061,7 @@ StatMonitor_SmoothStackSeries(valueMap, maxValue := 10, rampSamples := 4)
 	Loop 601
 	{
 		slot := A_Index - 1
-		if valueMap.Has(slot)
+		if valueMap.Has(slot) && (valueMap[slot] >= 0)
 			series.Push([slot, Min(Max(valueMap[slot] + 0, 0), maxValue)])
 	}
 
@@ -1568,6 +1568,8 @@ SendHourlyReport(previewOutputPath := "")
 					continue
 				for x,y in buff_values[k]
 				{
+					if (y < 0)
+						continue
 					if (x >= a//6 && x <= m//6)
 					{
 						if (k = "pinetreefieldboost" || k = "bamboofieldboost" || k = "blueflowerfieldboost")
@@ -2245,7 +2247,7 @@ SetAbility(wParam, lParam, *){
 	if !IsInteger(wParam) || (wParam < 1) || (wParam > arr.Length)
 		return 0
 	time_value := (60*A_Min+A_Sec)//6, i := (time_value = 0) ? 600 : time_value
-	value := (wParam = 2) ? Min(Max(Integer(lParam), 0), 10) : lParam
+	value := (wParam = 2) ? ((Integer(lParam) = -1) ? -1 : Min(Max(Integer(lParam), 0), 10)) : lParam
 	buff_values[arr[wParam]][i] := value
 	if (wParam = 2)
 		movement_haste_slots[i] := 1

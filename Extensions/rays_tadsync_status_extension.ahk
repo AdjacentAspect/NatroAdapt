@@ -149,7 +149,7 @@ aq_getFollowingField()
 
 	messages := discord.GetRecentMessages(FieldFollowingChannelID)
 	if (!messages || !IsObject(messages) || messages.Length = 0) {
-		FileAppend(A_Now " - No messages or empty response" Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - No messages or empty response" Chr(10), debugLog)
 		return
 	}
 
@@ -175,7 +175,7 @@ aq_getFollowingField()
 			continue
 
 		msg_content := message.Has("content") ? message["content"] "" : ""
-		FileAppend(A_Now " - Checking new msg " msg_id ": " msg_content Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - Checking new msg " msg_id ": " msg_content Chr(10), debugLog)
 
 		if (tadsync_status_ShouldReadFollowCommands() && InStr(msg_content, "FollowTo")) {
 			if (latest_follow_id = "" || tadsync_status_IsNewerMessageId(msg_id, latest_follow_id)) {
@@ -190,24 +190,24 @@ aq_getFollowingField()
 
 	if (firstRead && !FieldFollowingQuestBoostCheck) {
 		last_message_id := newest_id
-		FileAppend(A_Now " - Initialized with latest msg ID: " newest_id Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - Initialized with latest msg ID: " newest_id Chr(10), debugLog)
 		return
 	}
 
 	if (firstRead)
-		FileAppend(A_Now " - Selective follow initialized; latest msg ID: " newest_id Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - Selective follow initialized; latest msg ID: " newest_id Chr(10), debugLog)
 	else
-		FileAppend(A_Now " - New messages. Latest: " newest_id " Last: " last_message_id Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - New messages. Latest: " newest_id " Last: " last_message_id Chr(10), debugLog)
 
 	if IsObject(latest_follow_message) {
 		msg_content := latest_follow_message.Has("content") ? latest_follow_message["content"] "" : ""
-		FileAppend(A_Now " - Applying newest FollowTo msg " latest_follow_id ": " msg_content Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - Applying newest FollowTo msg " latest_follow_id ": " msg_content Chr(10), debugLog)
 
 		parts := StrSplit(Trim(msg_content), " ")
 		field := (parts.Length >= 2) ? parts[2] : ""
 		field_lower := StrLower(field)
 		target_field := tadsync_status_ResolveFollowTarget(field)
-		FileAppend(A_Now " - Latest FollowTo field: " field " Lower: " field_lower " Target: " target_field " Mode: " FieldFollowingFollowMode " MacroState: " MacroState Chr(10), debugLog)
+		tadsync_status_DebugLog(A_Now " - Latest FollowTo field: " field " Lower: " field_lower " Target: " target_field " Mode: " FieldFollowingFollowMode " MacroState: " MacroState Chr(10), debugLog)
 
 		if (field && target_field != "" && MacroState > 0) {
 			followActivity := !FieldFollowingQuestBoostCheck
@@ -226,18 +226,18 @@ aq_getFollowingField()
 			if WinExist("natro_macro ahk_class AutoHotkey") {
 				if !followActivity {
 					PostMessage 0x555C, 1
-					FileAppend(A_Now " - Sent follow release; latest leader activity is not selected" Chr(10), debugLog)
+					tadsync_status_DebugLog(A_Now " - Sent follow release; latest leader activity is not selected" Chr(10), debugLog)
 				} else if (target_field = "hive") {
 					PostMessage 0x555B, 1
-					FileAppend(A_Now " - Sent hive standby directive to natro_macro" Chr(10), debugLog)
+					tadsync_status_DebugLog(A_Now " - Sent hive standby directive to natro_macro" Chr(10), debugLog)
 				} else {
 					field_idx := field_index_map[target_field]
-					FileAppend(A_Now " - Sending latest field index " field_idx " to natro_macro (target: " target_field ")" Chr(10), debugLog)
+					tadsync_status_DebugLog(A_Now " - Sending latest field index " field_idx " to natro_macro (target: " target_field ")" Chr(10), debugLog)
 					PostMessage 0x555A, field_idx
-					FileAppend(A_Now " - PostMessage sent" Chr(10), debugLog)
+					tadsync_status_DebugLog(A_Now " - PostMessage sent" Chr(10), debugLog)
 				}
 			} else {
-				FileAppend(A_Now " - natro_macro window NOT FOUND" Chr(10), debugLog)
+				tadsync_status_DebugLog(A_Now " - natro_macro window NOT FOUND" Chr(10), debugLog)
 			}
 			DetectHiddenWindows 0
 		}
@@ -249,6 +249,21 @@ aq_getFollowingField()
 }
 
 
+tadsync_status_DebugLog(message, logPath) {
+	static debugEnabled := false ; Set true temporarily when diagnosing follower behavior.
+	static maxBytes := 1024 * 1024
+	try {
+		if (FileExist(logPath) && FileGetSize(logPath) > maxBytes) {
+			rotatedPath := logPath ".old"
+			if FileExist(rotatedPath)
+				FileDelete rotatedPath
+			FileMove logPath, rotatedPath, 1
+		}
+		if !debugEnabled
+			return
+		FileAppend(message, logPath, "UTF-8")
+	}
+}
 ; ===== ANNOUNCE FIELD TO DISCORD =====
 ; Called via OnMessage 0x5561 when leader announces field change
 

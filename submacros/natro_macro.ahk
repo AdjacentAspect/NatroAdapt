@@ -21900,11 +21900,25 @@ nm_convert(ignoreActiveConvertState := 0, forceBalloonConvert := 0){
 
 
 nm_ConvertTrace(label, startTick := 0){
-	if (startTick > 0)
-		FileAppend(A_Now " [" (A_TickCount - startTick) "ms] " label "`r`n", "settings\debug_log.txt", "UTF-8")
-	else
-		FileAppend(A_Now " [" A_TickCount "ms] " label "`r`n", "settings\debug_log.txt", "UTF-8")
+	static debugEnabled := false ; Set true temporarily when diagnosing convert or Balloon behavior.
+	static maxBytes := 1024 * 1024
+	if !debugEnabled
+		return
+	logPath := "settings\debug_log.txt"
+	try {
+		if (FileExist(logPath) && FileGetSize(logPath) > maxBytes) {
+			rotatedPath := logPath ".old"
+			if FileExist(rotatedPath)
+				FileDelete rotatedPath
+			FileMove logPath, rotatedPath, 1
+		}
+		if (startTick > 0)
+			FileAppend(A_Now " [" (A_TickCount - startTick) "ms] " label Chr(13) Chr(10), logPath, "UTF-8")
+		else
+			FileAppend(A_Now " [" A_TickCount "ms] " label Chr(13) Chr(10), logPath, "UTF-8")
+	}
 }
+
 nm_setSprinkler(field, loc, dist){
 	global FwdKey, LeftKey, BackKey, RightKey, SC_1, SC_Space, KeyDelay, SprinklerType, MoveSpeedNum
 
@@ -23747,13 +23761,13 @@ nm_PolarQuestProg(){
 	Sleep 500
 
 	if (Qfound[1] != 0) {
-    PolarQuestProgress := "Unknown|Polar quest not visible; lower-priority quests paused"
-    IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
-    MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
-    nm_OCR_Log("Polar quest title not found after scrolling the quest log")
-    nm_OpenMenu()
-    return
-}
+		PolarQuestProgress := "Unknown|Polar quest not visible; lower-priority quests paused"
+		IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
+		MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
+		nm_OCR_Log("Polar quest title not found after scrolling the quest log")
+		nm_OpenMenu()
+		return
+	}
 if(Qfound[1]=0){
 		;locate exact bottom of quest title bar coordinates
 		;titlebar = 30 pixels high
@@ -23787,7 +23801,7 @@ if(Qfound[1]=0){
 		for key in PolarBear
 			polarQuestNames.Push(key)
 		polarQuestMatch := nm_OCRMatchNames(polarQuestNames, 0, Max(0, PolarStart[3]-30), 306, 30, windowX, windowY, 2)
-        PolarNameFound := 0
+		PolarNameFound := 0
 		for key, value in PolarBear {
 			if polarQuestMatch {
 				if (key != polarQuestNames[polarQuestMatch[1]])
@@ -23802,8 +23816,8 @@ if(Qfound[1]=0){
 			}
 			if(result = 1) {
 				PolarQuest:=key
-                PolarNameFound := 1
-                PolarQuestScanValid := 1
+				PolarNameFound := 1
+				PolarQuestScanValid := 1
 				if (PolarQuest != LastAnnouncedPolarQuest) {
 					nm_setStatus("Detected", "Polar Quest: " . StrReplace(PolarQuest, "-", " "))
 					LastAnnouncedPolarQuest := PolarQuest
@@ -23849,13 +23863,13 @@ if(Qfound[1]=0){
 			}
 		}
 		if (!PolarNameFound) {
-    PolarQuestProgress := "Unknown|Polar quest name unreadable; lower-priority quests paused"
-    IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
-    MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
-    nm_OCR_Log("Polar quest title was visible but its quest name could not be matched")
-    nm_OpenMenu()
-    return
-}
+			PolarQuestProgress := "Unknown|Polar quest name unreadable; lower-priority quests paused"
+			IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
+			MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
+			nm_OCR_Log("Polar quest title was visible but its quest name could not be matched")
+			nm_OpenMenu()
+			return
+		}
 ;Update Polar quest progress in GUI
 		;also set next steps
 		QuestGatherField:="None"

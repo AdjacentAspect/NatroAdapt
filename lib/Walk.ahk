@@ -131,27 +131,28 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 HasteStack(pBMArea, hasteX, hasteY, reset := 0)
 {
 	global buff_characters
-	static lastStack := 1, lastTick := 0, lastGood := 0, lastX := -100, lastY := -100, lastDump := 0
+	static lastStack := 1, lastTick := 0, lastGood := 0, lastX := -100, lastY := -100, lastDump := 0, lastReadKnown := 0
 	if reset
 	{
-		lastStack := 1, lastTick := 0, lastGood := 0, lastX := -100, lastY := -100
+		lastStack := 1, lastTick := 0, lastGood := 0, lastX := -100, lastY := -100, lastReadKnown := 0
 		HasteStack_ReportToStatMonitor(0)
 		return 1
 	}
 	if ((A_TickCount - lastTick < 1000) && (Abs(hasteX - lastX) <= 6) && (Abs(hasteY - lastY) <= 3))
 	{
-		HasteStack_ReportToStatMonitor(lastStack)
+		HasteStack_ReportToStatMonitor(lastReadKnown ? lastStack : -1)
 		return lastStack
 	}
 	lastTick := A_TickCount, lastX := hasteX, lastY := hasteY
 
 	numberX1 := hasteX+2*hasteY-44, numberY1 := Max(0, hasteY-18)
 	numberX2 := hasteX+2*hasteY-14, numberY2 := hasteY-1
-	n := "", digitMatch := "", ocrHaste := "", x10Match := 0
+	n := "", digitMatch := "", digitPattern := "", ocrHaste := "", x10Match := 0
 	Loop 9
 	{
 		if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , numberX1, numberY1, numberX2, numberY2) = 1)
 		{
+			digitPattern := 10-A_Index
 			n := (A_Index = 9) ? 10 : 10 - A_Index
 			digitMatch := n
 			break
@@ -178,25 +179,32 @@ HasteStack(pBMArea, hasteX, hasteY, reset := 0)
 			Gdip_DisposeImage(pDebug)
 		}
 	}
+	if (n != "") {
+		lastStack := n, lastGood := A_TickCount, lastReadKnown := 1
+	} else {
+		lastReadKnown := 0
+		if (A_TickCount - lastGood > 20000)
+			lastStack := 1 ; Movement fallback: x1 has no visible count after a full Haste duration without a read.
+	}
+
 	try {
 		logPath := nm_OCR_RootDir() "\tools\OCR_debug\haste_log.txt"
 		DirCreate nm_OCR_RootDir() "\tools\OCR_debug"
 		if (FileExist(logPath) && FileGetSize(logPath) > 50000)
 			FileDelete logPath
-		logRead := (n != "") ? "x" n : "no number"
-		logDigit := (digitMatch != "") ? "x" digitMatch : "none"
+		logRead := (n != "") ? "x" n : "unknown"
+		logDigit := (digitMatch != "") ? ("x" digitMatch ((digitPattern = 1) ? " from leading glyph 1" : "")) : "none"
+		logSource := x10Match ? "x10 helper" : (digitMatch != "") ? ((digitPattern = 1) ? "leading-one digit template" : "digit template") : (ocrHaste != "") ? "OCR" : "none"
 		logOCR := (ocrHaste != "") ? "x" ocrHaste : "none"
-		FileAppend FormatTime(, "HH:mm:ss") "  haste icon x" hasteX "  read: " logRead "  (digit template: " logDigit ", OCR: " logOCR ", x10 template: " (x10Match ? "yes" : "no") ", count area x" numberX1 "-" numberX2 " y" numberY1 "-" numberY2 ")" Chr(10), logPath
+		fallback := (n = "") ? ("unknown; movement estimate x" lastStack) : "measured"
+		FileAppend FormatTime(, "HH:mm:ss") "  haste icon x" hasteX "  read: " logRead "  (source: " logSource ", digit template: " logDigit ", OCR: " logOCR ", x10 helper: " (x10Match ? "matched" : "no match") ", fallback: " fallback ", count area x" numberX1 "-" numberX2 " y" numberY1 "-" numberY2 ")" Chr(10), logPath
 	}
-	if (n != "")
-		lastStack := n, lastGood := A_TickCount
-	else if (A_TickCount - lastGood > 20000)
-		lastStack := 1 ; x1 has no visible count; a full Haste duration elapsed without a read
-	HasteStack_ReportToStatMonitor(lastStack)
+	; Keep movement on the last usable estimate, but record a failed visual read as unknown in the hourly report.
+	HasteStack_ReportToStatMonitor(lastReadKnown ? lastStack : -1)
 	return lastStack
 }
 
-; Share the movement reader's actual Haste value with the separate hourly StatMonitor process.
+; Share the movement reader's measured Haste value with StatMonitor; -1 means the visible count was unreadable.
 ; Send once per six-second report slot, and again if the reading changes within that slot.
 HasteStack_ReportToStatMonitor(value)
 {
