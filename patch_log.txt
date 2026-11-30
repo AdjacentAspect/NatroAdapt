@@ -1,0 +1,146 @@
+TadSync Patch Log 20260930160610
+-------------------
+? Ensured Assets folder exists
+? Copied Pine AFB fallback asset pine trees 1.png
+? Copied Pine AFB fallback asset pine trees 2.png
+? Copied Pine AFB fallback asset pine trees 3.png
+? Copied StatMonitor StickerStack asset
+? Added double Enter press on reset
+? Restored Beesmas checkbox state rehydration
+? TadSync Core added hive-standby request before booster travel
+? Replaced boosted-field override block with canonical patch-safe version
+Added WhileBoosted to hotbarwhilelist
+? Added Glitter to hotbarwhilelist
+? Added GatherFieldBoosted to nm_hotbar globals
+? Added WhileBoosted to whileNames
+? Added WhileBoosted hotbar branch to nm_hotbar
+? Added config['Extensions'] with Mondo settings
+? Added preset defaults to config['Settings']
+? Added preset cycle defaults to config['Settings']
+? Added preset launcher button
+? Added preset launcher beside Stop button
+? Enabled preset launcher with the main controls
+? Added preset helper dialog/functions
+? Added/repaired preset cycle dialog and helper functions
+? Added preset cycle runtime hook to Background()
+? Added preset cycle state refresh on macro start
+? Added preset cycle state refresh on macro pause
+? Added preset cycle state refresh on macro stop
+? Added booster stat defaults to config['Status']
+? Added booster stat reset defaults to nm_ResetTotalStats()
+? Added booster stat reset defaults to nm_ResetSessionStats()
+? Added booster stats to TotalStatsString
+? Added booster stats to SessionStatsString
+? Added booster stat globals and enum entries to nm_IncrementStat()
+? Added BFB interrupt config defaults to natro_macro.ahk
+? Added Sticker Stack interrupt config defaults to natro_macro.ahk
+? Added BFB toggle handler
+? Added Sticker Stack interrupt toggle handler
+? Added Force Sticker Stack message hook to natro_macro.ahk
+? Added Force Blue Field Booster message hook to natro_macro.ahk
+? Added Sticker Stack interrupt helper functions
+? Added nm_BlueBoosterInterrupt() function
+? Normalized nm_toBooster() globals for BFB timer wiring
+? Added BFB success timer update in nm_toBooster()
+? Added BFB cooldown repair in nm_toBooster()
+? Fixed malformed TadSync hive-standby hook in nm_toBooster()
+? Added blue BFB reset to nm_toBooster()
+? Canonicalized nm_toBooster() intro block
+? Rebuilt canonical nm_toBooster() intro block
+? Added resetBeforeTravel parameter to nm_StickerStack()
+? Added post-interrupt Sticker Stack boost suppression timer
+? Normalized nm_Boost() Sticker Stack suppression flow
+? Normalized nm_StickerStack() to stack-first retry flow
+? Added global variables in nm_GoGather
+? Added BFB globals in nm_GoGather()
+? Added Sticker Stack globals in nm_GoGather()
+? Added immediate Mondo then Sticker Stack handling in nm_GoGather()
+? Added immediate Mondo then BFB jump in nm_GoGather()
+? Added high-priority BFB gather interrupt
+? Added high-priority Sticker Stack gather reset path
+? Normalized Sticker Stack before BFB in gather interrupts
+? Normalized gather-loop Mondo interrupt cleanup
+? Added low-priority BFB gather interrupt
+? Added Sticker Stack post-gather handling path
+? Updated nm_findHiveSlot() signature for post-stack resume
+? Routed nm_findHiveSlot() convert through post-stack resume flags
+? Updated enzyme hotbar label to balloon convert only
+? Updated enzyme balloon-convert condition to use boost timing
+? Replaced backpack convert boost interrupt with glitter renewal
+? Replaced balloon convert boost interrupt with glitter renewal
+? Normalized gather loop boost timing to shared duration
+? Normalized boost expiry to true boost-end timing
+? Added Override logic to nm_GoGather
+? Added booster-detected trace
+? Persisted booster-detected field immediately in nm_toBooster()
+? Added Announcement logic
+? Added TadSync hive-standby handling to nm_GoGather
+? Added Interrupt logic to Gathering loop
+? Normalized Extensions position in TabArr
+? Added Extensions tab with Interupts and Extras controls
+? Normalized Extensions position in LockTabs tab list
+? Added Extensions tab lock functions
+? Added nm_TadsyncInterrupt function
+? Auto-included Extensions\\mondo_interrupt_extension.ahk
+? Added return 0 on boost detection failure in nm_toBooster()
+? Added return 1 on boost success in nm_toBooster()
+? Added fallback return 0 at end of nm_toBooster()
+? Added BFB retry loop in nm_GoGather()
+? Auto-included Extensions\\rays_althop_extension.ahk
+? Auto-included Extensions\\rays_tadsync_extension.ahk
+? Auto-included Extensions\\rays_tadsync_status_extension.ahk
+? Auto-included Extensions\\reconnectsync_extension.ahk
+? Auto-included Extensions\\reconnectsync_status_extension.ahk
+? Auto-included Extensions\\statmonitor_theme_extension.ahk
+? Added Mondo planter ignore window helper
+? Added shared Mondo gather cleanup helper
+? Added standalone Mondo Interrupt handler entry to nm_Mondo()
+? Added Mondo planter guard to planter loops
+? Injected field_type determination logic
+? Restored GatherBoostInterrupt to shared deadline logic
+? Added Pine pre-glitter helper functions
+? Added Pine Tree anti-drop fallback to nm_fieldBoostCheck()
+? Armed boost lease when field boost was confirmed
+? Made boosted gather confirmation respect per-field toggles
+? Added Glitter gather status label
+? Added Glitter backpack status label
+? Synced full Bitterberry feeder mutation patch
+? Synced full Auto-Jelly mutation patch
+? Added Loot Time edit to GUI
+! Sticker Stack final sync failed: PCRE execution error.
+? Synced boost lease helper block from patch template
+? Synced sticker-stack near-window handoff block
+? Finalized gather lease to continue gathering after Glitter
+? Collapsed repeated gather lease blocks to one message
+? Patched reconnect request to wait until after convert
+? Patched reconnect wait to be stop-interruptible
+? Replaced nm_convert() with targeted patched block
+? Inserted nm_ConvertRenewGlitter() before nm_convert()
+? Inserted nm_ConvertTrace() before nm_setSprinkler()
+? Normalized nm_GoGather() opening interrupt order
+? Preset cycle patch verified complete
+Temp file path: C:\Users\jason\Downloads\NatroMacro-fix\NatroMacroDev-new-reset\submacros\natro_macro.ahk.tmp
+? Patched Run arguments and GUI in natro_macro.ahk
+? Auto-included Extensions\\rays_tadsync_status_extension.ahk in Status.ahk
+? Auto-included Extensions\\reconnectsync_status_extension.ahk in Status.ahk
+? Added Field Announcement hook (0x5561) to Status.ahk
+? Added Hive standby announcement hook (0x5562) to Status.ahk
+? Added reconnect sync broadcast hook (0x5566) to Status.ahk
+? Added reconnect sync poll call to Status.ahk
+? Added modset help entry to Status.ahk
+? Added reconnecttest command to Status.ahk
+? Added modset command to Status.ahk
+? Added hourlyreport command to Status.ahk
+? Added stickerstack force-test command to Status.ahk
+? Added fb force-test command to Status.ahk
+? Added Auto-Jelly yes/no commands to Status.ahk
+? Added Auto-Jelly failure ping routing to Status.ahk
+? Added Auto-Jelly success screenshot routing to Status.ahk
+? Synced separate Baspas StatMonitor extra bitmap file
+? Synced StatMonitor theme-aware base file
+? Synced StatMonitor theme runtime file
+? Synced StatMonitor theme editor file
+? Added StatMonitor hourly HTTP status diagnostics
+? Registered custom module enums in EnumInt.ahk
+? Registered custom module strings in EnumStr.ahk
+--- End of Log ---

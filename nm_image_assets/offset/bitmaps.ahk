@@ -1,0 +1,2 @@
+﻿bitmaps["toppollen"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACkAAAAKCAYAAAApWHduAAAAj0lEQVR42sVUQQoAIQg06QVB9P/nRdAX2pMQolta7AoRTDXqaELKZdACp0nvT/i4RQCA3mrg5DP2tyEH3oK7pY7Go+FoKWdvNZy0xlwljWfG6A7uOiCFabcGSkmuKibhUXIo9Sg/96hpfUN+4tefxOMLPaQ3x8uVIHlg0ojS1JmT8fayWZXV3d2BbsFTLuMBgSBk27WYNMAAAAAASUVORK5CYII=")
+bitmaps["toppollenfill"] := Gdip_CreateBitmap(41,10), pGraphics := Gdip_GraphicsFromImage(bitmaps["toppollenfill"]), Gdip_GraphicsClear(pGraphics, 0xff121517), Gdip_DeleteGraphics(pGraphics)
