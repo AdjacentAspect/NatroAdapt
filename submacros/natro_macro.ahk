@@ -124,7 +124,7 @@ OnMessage(0x0020, nm_WM_SETCURSOR)
 VersionID := "1.1.2"
 ; GitHub repo ("owner/repo") whose releases friends' macros check for updates. Leave empty to disable update checks.
 ; Update checks are also skipped when running from a git checkout (a .git folder), so your own copy never prompts.
-UpdateRepo := ""
+UpdateRepo := "AdjacentAspect/NatroAdapt"
 LatestVer := VersionID ; replaced by the real latest version if an update check runs
 
 ;initial load warnings
