@@ -251,7 +251,7 @@ aq_getFollowingField()
 
 tadsync_status_DebugLog(message, logPath) {
 	static debugEnabled := false ; Set true temporarily when diagnosing follower behavior.
-	static maxBytes := 1024 * 1024
+	static maxBytes := 256 * 1024
 	try {
 		if (FileExist(logPath) && FileGetSize(logPath) > maxBytes) {
 			rotatedPath := logPath ".old"

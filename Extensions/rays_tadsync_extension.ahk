@@ -180,6 +180,10 @@ tadsync_FollowTimedOut() {
 aq_followToField(wParam, *){
 	global index_field_map, FieldName1
 	static debugLog := A_ScriptDir "\tadsync_natro_debug.txt"
+	try {
+		if (FileExist(debugLog) && FileGetSize(debugLog) > 262144)
+			FileMove(debugLog, debugLog ".old", 1)
+	}
 	
 	FileAppend(A_Now " - aq_followToField called! wParam: " wParam "`n", debugLog)
 	
@@ -205,6 +209,10 @@ aq_followToField(wParam, *){
 tadsync_QueueHiveStandby(*) {
 	global FollowingLeader, FollowingField, FollowingStartTime, FollowingDirective, HiveStandbyStatusShown, GuideRotAssignedAlt, GuideRotQueueIndex
 	static debugLog := A_ScriptDir "\tadsync_natro_debug.txt"
+	try {
+		if (FileExist(debugLog) && FileGetSize(debugLog) > 262144)
+			FileMove(debugLog, debugLog ".old", 1)
+	}
 
 	if (FollowingLeader = 1 && FollowingDirective = "HiveStandby")
 		return
@@ -667,7 +675,7 @@ tadsync_BoostTracePath() {
 }
 
 tadsync_BoostTrace(message) {
-	static maxBytes := 1024 * 1024
+	static maxBytes := 256 * 1024
 	logPath := tadsync_BoostTracePath()
 	try {
 		if FileExist(logPath) && FileGetSize(logPath) > maxBytes

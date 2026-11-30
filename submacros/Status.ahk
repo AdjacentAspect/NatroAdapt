@@ -680,7 +680,7 @@ Loop
 	(Mod(A_Index, 5) = 0 && FieldFollowingCheck) && aq_getFollowingField()
 	(command_buffer.Length > 0) && nm_command(command_buffer[1])
 	(Mod(A_Index, 10) = 0) && nm_honey()
-	((DebugLogEnabled = 1) && (logsize > 8000000)) && nm_TrimLog(4194304) ; trim to 4MiB
+	((DebugLogEnabled = 1) && (logsize > 2000000)) && nm_TrimLog(1048576) ; trim to 1MiB once past ~2MB
 	Sleep 100
 }
 

@@ -833,7 +833,13 @@ config["Status"] := Map("StatusLogReverse", 0
 		, "RileyQuestCheck", 0
 		, "RileyQuestGatherInterruptCheck", 1
 		, "RileyPetalQuestCheck", 1
-		, "RileyQuestProgress", "Unknown")
+		, "RileyQuestProgress", "Unknown"
+		, "PolarQuestRank", 1
+		, "RileyQuestRank", 2
+		, "BlackQuestRank", 3
+		, "BuckoQuestRank", 4
+		, "BrownQuestRank", 5
+		, "HoneyQuestRank", 6)
 
 	config["Planters"] := Map("LastComfortingField", "None"
 		, "LastRefreshingField", "None"
@@ -3351,12 +3357,18 @@ petalQuestDisclaimer := Msgbox.Bind(
 	, "Petal Quest Warning", "Owner" MainGui.Hwnd)
 
 MainGui.SetFont("s8 cDefault Norm", "Tahoma")
-(GuiCtrl := MainGui.Add("CheckBox", "x80 y23 vPolarQuestCheck Disabled Checked" PolarQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_PolarQuestCheck)
+(GuiCtrl := MainGui.Add("CheckBox", "x66 y23 w50 vPolarQuestCheck Disabled Checked" PolarQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_PolarQuestCheck)
+MainGui.Add("Text", "x118 y23 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x127 y22 w24 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vPolarQuestRank Disabled", PolarQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "x15 y37 vPolarQuestGatherInterruptCheck Disabled Checked" PolarQuestGatherInterruptCheck, "Allow Gather Interrupt")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "x15 y51 w145 vPolarBloomQuestCheck Disabled Checked" PolarBloomQuestCheck, "Allow Petal Bloom Quests")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_PolarBloomQuestCheck)
 MainGui.Add("Text", "x8 y68 w145 h60 vPolarQuestProgress", StrReplace(PolarQuestProgress, "|", "`n"))
 
-(GuiCtrl := MainGui.Add("CheckBox", "x80 y131 vHoneyQuestCheck Disabled Checked" HoneyQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x66 y131 w50 vHoneyQuestCheck Disabled Checked" HoneyQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
+MainGui.Add("Text", "x118 y131 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x127 y130 w24 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vHoneyQuestRank Disabled", HoneyQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("Text", "x8 y145 w143 h20 vHoneyQuestProgress", StrReplace(HoneyQuestProgress, "|", "`n"))
 
 MainGui.Add("Text", "x8 y184 +BackgroundTrans", "Gather Limit:")
@@ -3369,18 +3381,30 @@ MainGui.Add("Button", "xp-12 yp-1 w12 h16 vQGRBLeft Disabled", "<").OnEvent("Cli
 MainGui.Add("Button", "xp+45 yp w12 h16 vQGRBRight Disabled", ">").OnEvent("Click", nm_QuestGatherReturnBy)
 (GuiCtrl := MainGui.Add("CheckBox", "x8 yp+18 vQuestBoostCheck Disabled Checked" QuestBoostCheck, "Use Boost Tab for Quests")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
 
-MainGui.Add("CheckBox", "x240 y23 vBlackQuestCheck Disabled Checked" BlackQuestCheck, "Enable").OnEvent("Click", nm_BlackQuestCheck)
+MainGui.Add("CheckBox", "x232 y23 w50 vBlackQuestCheck Disabled Checked" BlackQuestCheck, "Enable").OnEvent("Click", nm_BlackQuestCheck)
+MainGui.Add("Text", "x285 y23 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x294 y22 w28 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vBlackQuestRank Disabled", BlackQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("Text", "x163 y38 w158 h92 vBlackQuestProgress", StrReplace(BlackQuestProgress, "|", "`n"))
 
-(GuiCtrl := MainGui.Add("CheckBox", "x240 y131 vBrownQuestCheck Disabled Checked" BrownQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x232 y131 w50 vBrownQuestCheck Disabled Checked" BrownQuestCheck, "Enable")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
+MainGui.Add("Text", "x285 y131 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x294 y130 w28 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vBrownQuestRank Disabled", BrownQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("Text", "x163 y146 w158 h92 vBrownQuestProgress", StrReplace(BrownQuestProgress, "|", "`n"))
 
-MainGui.Add("CheckBox", "x410 y23 vBuckoQuestCheck Disabled Checked" BuckoQuestCheck, "Enable").OnEvent("Click", nm_BuckoQuestCheck)
+MainGui.Add("CheckBox", "x402 y23 w50 vBuckoQuestCheck Disabled Checked" BuckoQuestCheck, "Enable").OnEvent("Click", nm_BuckoQuestCheck)
+MainGui.Add("Text", "x455 y23 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x464 y22 w28 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vBuckoQuestRank Disabled", BuckoQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("CheckBox", "x340 y37 vBuckoQuestGatherInterruptCheck Disabled Checked" BuckoQuestGatherInterruptCheck, "Allow Gather Interrupt").OnEvent("Click", nm_BuckoQuestCheck)
 MainGui.Add("CheckBox", "x340 y51 w150 vBuckoPetalQuestCheck Disabled Checked" BuckoPetalQuestCheck, "Allow Petal Quests").OnEvent("Click", nm_BuckoPetalQuestCheck)
 MainGui.Add("Text", "x333 y68 w158 h60 vBuckoQuestProgress", StrReplace(BuckoQuestProgress, "|", "`n"))
 
-MainGui.Add("CheckBox", "x410 y131 vRileyQuestCheck Disabled Checked" RileyQuestCheck, "Enable").OnEvent("Click", nm_RileyQuestCheck)
+MainGui.Add("CheckBox", "x402 y131 w50 vRileyQuestCheck Disabled Checked" RileyQuestCheck, "Enable").OnEvent("Click", nm_RileyQuestCheck)
+MainGui.Add("Text", "x455 y131 w8 h14 +BackgroundTrans", "#")
+MainGui.Add("Text", "x464 y130 w28 h14 0x201 +Center")
+(GuiCtrl := MainGui.Add("UpDown", "Range1-6 vRileyQuestRank Disabled", RileyQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("CheckBox", "x340 y145 vRileyQuestGatherInterruptCheck Disabled Checked" RileyQuestGatherInterruptCheck, "Allow Gather Interrupt").OnEvent("Click", nm_RileyQuestCheck)
 MainGui.Add("CheckBox", "x340 y159 w150 vRileyPetalQuestCheck Disabled Checked" RileyPetalQuestCheck, "Allow Petal Quests").OnEvent("Click", nm_RileyPetalQuestCheck)
 MainGui.Add("Text", "x333 y176 w158 h60 vRileyQuestProgress", StrReplace(RileyQuestProgress, "|", "`n"))
@@ -4185,6 +4209,12 @@ nm_TabQuestsLock(){
 	MainGui["QuestBoostCheck"].Enabled := 0
 	MainGui["QGRBLeft"].Enabled := 0
 	MainGui["QGRBRight"].Enabled := 0
+	MainGui["PolarQuestRank"].Enabled := 0
+	MainGui["RileyQuestRank"].Enabled := 0
+	MainGui["BlackQuestRank"].Enabled := 0
+	MainGui["BuckoQuestRank"].Enabled := 0
+	MainGui["BrownQuestRank"].Enabled := 0
+	MainGui["HoneyQuestRank"].Enabled := 0
 }
 nm_TabQuestsUnLock(){
 	global
@@ -4204,6 +4234,12 @@ nm_TabQuestsUnLock(){
 	MainGui["QuestBoostCheck"].Enabled := 1
 	MainGui["QGRBLeft"].Enabled := 1
 	MainGui["QGRBRight"].Enabled := 1
+	MainGui["PolarQuestRank"].Enabled := 1
+	MainGui["RileyQuestRank"].Enabled := 1
+	MainGui["BlackQuestRank"].Enabled := 1
+	MainGui["BuckoQuestRank"].Enabled := 1
+	MainGui["BrownQuestRank"].Enabled := 1
+	MainGui["HoneyQuestRank"].Enabled := 1
 }
 nm_TabPlantersLock(){
 	global
@@ -8981,6 +9017,10 @@ Gdip_DisposeImage(bitterberrySource)
 		newline := Chr(13) . Chr(10)
 		if !DirExist(".\settings")
 			DirCreate(".\settings")
+		try {
+			if (FileExist(mutationLogPath) && FileGetSize(mutationLogPath) > 262144)
+				FileMove(mutationLogPath, mutationLogPath ".old", 1)
+		}
 		if !FileExist(mutationLogPath) {
 			header := "Timestamp,Source,RawOCR,NormalizedText,ParsedValue,Decision,"
 				. "CandidateMutation,MinValue,SelectedFilters"
@@ -9903,7 +9943,8 @@ nm_createPresetFiles(presetName, targetDir := ".\settings\presets", *) {
 		"LastBlackQuest", "LastBrownQuest", "PolarQuestCheck",
 		"PolarQuestGatherInterruptCheck", "PolarBloomQuestCheck", "PolarQuestProgress", "QuestBoostCheck",
 		"QuestGatherMins", "QuestGatherReturnBy", "RileyQuestCheck",
-		"RileyQuestGatherInterruptCheck", "RileyPetalQuestCheck", "RileyQuestProgress"
+		"RileyQuestGatherInterruptCheck", "RileyPetalQuestCheck", "RileyQuestProgress",
+		"PolarQuestRank", "RileyQuestRank", "BlackQuestRank", "BuckoQuestRank", "BrownQuestRank", "HoneyQuestRank"
 	]
 	, SettingsSettings := [
 		"AlwaysOnTop", "AnnounceGuidingStar",
@@ -11464,6 +11505,10 @@ blc_mutations(*) {
 		line := "[" FormatTime(, "yyyy-MM-dd HH:mm:ss") "] " event
 		if (details != "")
 			line .= " | " details
+		try {
+			if (FileExist(autojellyClickLogPath) && FileGetSize(autojellyClickLogPath) > 262144)
+				FileMove(autojellyClickLogPath, autojellyClickLogPath ".old", 1)
+		}
 		FileAppend(line . Chr(13) . Chr(10), autojellyClickLogPath, "UTF-8")
 	}
 	LogAutoJellyDetection(beeName, passNum := 1, ocrText := "", ocrTarget := "", ocrHit := 0, bitmapHit := 0, exactHit := 0, score := 0) {
@@ -11480,6 +11525,10 @@ blc_mutations(*) {
 		line .= " | score=" score
 		line .= " | ocrHit=" ocrHit " ocrTarget=" Chr(34) ocrTarget Chr(34) " ocrText=" Chr(34) snippet Chr(34)
 		line .= " | bitmapHit=" bitmapHit " | exactHit=" exactHit
+		try {
+			if (FileExist(autojellyDetectionLogPath) && FileGetSize(autojellyDetectionLogPath) > 262144)
+				FileMove(autojellyDetectionLogPath, autojellyDetectionLogPath ".old", 1)
+		}
 		FileAppend(line . Chr(13) . Chr(10), autojellyDetectionLogPath, "UTF-8")
 	}
 	ParseAutoJellyBeeName(ocrText) {
@@ -11793,6 +11842,10 @@ blc_mutations(*) {
 		newline := Chr(13) . Chr(10)
 		if !DirExist(".\settings")
 			DirCreate(".\settings")
+		try {
+			if (FileExist(mutationLogPath) && FileGetSize(mutationLogPath) > 262144)
+				FileMove(mutationLogPath, mutationLogPath ".old", 1)
+		}
 		if !FileExist(mutationLogPath) {
 			header := "Timestamp,Source,RawOCR,NormalizedText,ParsedValue,Decision,"
 				. "CandidateMutation,MinValue,SelectedFilters"
@@ -11955,6 +12008,42 @@ blc_mutations(*) {
 			DirCreate(".\settings")
 		if !DirExist(mutationSampleDir)
 			DirCreate(mutationSampleDir)
+		try {
+			sampleCount := 0
+			Loop Files mutationSampleDir "\*.*"
+				sampleCount++
+			if (sampleCount > 60) {
+				sampleList := ""
+				Loop Files mutationSampleDir "\*.*"
+					sampleList .= A_LoopFileTimeModified "`t" A_LoopFileFullPath "`n"
+				sampleList := Sort(Trim(sampleList, "`n"))
+				removeCount := sampleCount - 30
+				Loop Parse sampleList, "`n"
+				{
+					if (A_Index > removeCount)
+						break
+					try FileDelete StrSplit(A_LoopField, "`t")[2]
+				}
+			}
+		}
+		try {
+			sampleCount := 0
+			Loop Files mutationSampleDir "\*.*"
+				sampleCount++
+			if (sampleCount > 60) {
+				sampleList := ""
+				Loop Files mutationSampleDir "\*.*"
+					sampleList .= A_LoopFileTimeModified "`t" A_LoopFileFullPath "`n"
+				sampleList := Sort(Trim(sampleList, "`n"))
+				removeCount := sampleCount - 30
+				Loop Parse sampleList, "`n"
+				{
+					if (A_Index > removeCount)
+						break
+					try FileDelete StrSplit(A_LoopField, "`t")[2]
+				}
+			}
+		}
 		fileStem := mutationSampleDir "\" RegExReplace(source, "[^\w]+", "_") "_" RegExReplace(decision, "[^\w]+", "_") "_" FormatTime(, "yyyyMMdd_HHmmss") "_" A_TickCount
 		panelBitmap := Gdip_BitmapFromScreen(mutationLeft "|" mutationTop "|210|90")
 		Gdip_SaveBitmapToFile(panelBitmap, fileStem "_panel.png")
@@ -20594,6 +20683,9 @@ nm_Mondo(){
 	}
 }
 nm_GoGather(){
+	static lastQuestSyncKey := "", lastQuestSyncAt := 0
+	static questBlockedNoticeSent := 0
+	global QuestGatherBlocked, QuestGatherField, QuestGatherFieldSlot
 	global youDied
 		, FollowingField, FollowingLeader, FollowingStartTime, FieldFollowingMaxTime, FieldFollowingCheck, FieldFollowingFollowMode, LastAnnouncedField, AltHopMondoEnabled, AltHopMondoLeadTime, AltHopMondoState, AltHopMondoLastTime
 		, TCFBKey, AFCFBKey, TCLRKey, AFCLRKey, FwdKey, LeftKey, BackKey, RightKey, RotLeft, RotRight, SC_E, KeyDelay
@@ -20644,6 +20736,14 @@ nm_GoGather(){
 		if nm_MemoryMatchInterrupt()
 			return
 	}
+	if (QuestGatherBlocked) {
+		if (!questBlockedNoticeSent) {
+			nm_setStatus("Waiting", "Quest field not ready; retrying quest scan")
+			questBlockedNoticeSent := 1
+		}
+		return
+	}
+	questBlockedNoticeSent := 0
 	utc_min := FormatTime(A_NowUTC, "m")
 	if(CurrentField="mountain top" && (utc_min>=0 && utc_min<15)) ;mondo dangerzone! skip over this field if possible
 		nm_currentFieldDown()
@@ -20925,21 +21025,23 @@ nm_GoGather(){
 				}
 			}
 		}
-		FieldName:=FieldName%CurrentFieldNum%
-		FieldPattern:=FieldPattern%CurrentFieldNum%
-		FieldPatternSize:=FieldPatternSize%CurrentFieldNum%
-		FieldPatternReps:=FieldPatternReps%CurrentFieldNum%
-		FieldPatternShift:=FieldPatternShift%CurrentFieldNum%
-		FieldPatternInvertFB:=FieldPatternInvertFB%CurrentFieldNum%
-		FieldPatternInvertLR:=FieldPatternInvertLR%CurrentFieldNum%
-		FieldUntilMins:=FieldUntilMins%CurrentFieldNum%
-		FieldUntilPack:=FieldUntilPack%CurrentFieldNum%
-		FieldReturnType:=FieldReturnType%CurrentFieldNum%
-		FieldSprinklerLoc:=FieldSprinklerLoc%CurrentFieldNum%
-		FieldSprinklerDist:=FieldSprinklerDist%CurrentFieldNum%
-		FieldRotateDirection:=FieldRotateDirection%CurrentFieldNum%
-		FieldRotateTimes:=FieldRotateTimes%CurrentFieldNum%
-		FieldDriftCheck:=FieldDriftCheck%CurrentFieldNum%
+		if (fieldOverrideReason = "None") {
+			FieldName:=FieldName%CurrentFieldNum%
+			FieldPattern:=FieldPattern%CurrentFieldNum%
+			FieldPatternSize:=FieldPatternSize%CurrentFieldNum%
+			FieldPatternReps:=FieldPatternReps%CurrentFieldNum%
+			FieldPatternShift:=FieldPatternShift%CurrentFieldNum%
+			FieldPatternInvertFB:=FieldPatternInvertFB%CurrentFieldNum%
+			FieldPatternInvertLR:=FieldPatternInvertLR%CurrentFieldNum%
+			FieldUntilMins:=FieldUntilMins%CurrentFieldNum%
+			FieldUntilPack:=FieldUntilPack%CurrentFieldNum%
+			FieldReturnType:=FieldReturnType%CurrentFieldNum%
+			FieldSprinklerLoc:=FieldSprinklerLoc%CurrentFieldNum%
+			FieldSprinklerDist:=FieldSprinklerDist%CurrentFieldNum%
+			FieldRotateDirection:=FieldRotateDirection%CurrentFieldNum%
+			FieldRotateTimes:=FieldRotateTimes%CurrentFieldNum%
+			FieldDriftCheck:=FieldDriftCheck%CurrentFieldNum%
+		}
 	}
 		;announce field change if leader mode (TadSync)
 	if (FieldFollowingCheck && FieldFollowingFollowMode="Leader")
@@ -21213,34 +21315,80 @@ nm_GoGather(){
 			if ((A_Index > 1) && (Mod(A_Index, 100) = 1)) { ; every 5s; skip the first gather pass
 				;quest interrupts
 				if ((fieldOverrideReason="Quest") && IsSet(RotateQuest) && (%RotateQuest%QuestCheck = 1)) {
-					nm_%RotateQuest%QuestProg()
-					if(FieldPatternShift) {
-						nm_setShiftLock(1)
-					}
-					questCompleteNow := %RotateQuest%QuestComplete
-					questStepChanged := (thisfield != QuestGatherField)
-					questReallyFinished := (questCompleteNow = 1 && QuestGatherField = "None")
-					beeQuestReallyFinished := 0
-					if (RotateQuest = "Riley")
-						beeQuestReallyFinished := (RileyQuestScanValid && questReallyFinished)
-					else if (RotateQuest = "Bucko")
-						beeQuestReallyFinished := (BuckoQuestScanValid && questReallyFinished)
-					if (beeQuestReallyFinished) {
-						interruptReason := "Quest Complete"
-						break
-					}
-					if (questStepChanged || questReallyFinished) {
-						questState := QuestGatherField "|" questReallyFinished
-						if (questState = questInterruptCandidate)
-							questInterruptCount += 1
-						else
-							questInterruptCandidate := questState, questInterruptCount := 1
-						if (questInterruptCount >= 2) {
-							interruptReason := "Next Quest Step"
+					if (RotateQuest = "Polar" || RotateQuest = "Riley") {
+						; Poll the visible progress row while the walk script keeps gathering. Only a likely
+						; completion opens the quest log to resync and verify the darker completed shade.
+						if nm_QuestGatherCompletionCandidate(RotateQuest) {
+							candidateKey := RotateQuest "|" QuestGatherField "|" QuestGatherFieldSlot
+							if (candidateKey != lastQuestSyncKey || nowUnix()-lastQuestSyncAt >= 60) {
+								lastQuestSyncKey := candidateKey
+								lastQuestSyncAt := nowUnix()
+								previousQuestGatherField := QuestGatherField
+								previousQuestGatherSlot := QuestGatherFieldSlot
+								nm_OCR_Log(RotateQuest " field objective looks complete; refreshing quest progress")
+								nm_OpenMenu("questlog", 1)
+								nm_OpenMenu("questlog")
+								nm_%RotateQuest%QuestProg()
+								; The completion candidate and the refreshed scan can disagree while the quest log is still
+								; animating or syncing; if the scan still wants the same field, look once more before accepting.
+								if ((RotateQuest = "Polar" ? PolarQuestScanValid : RileyQuestScanValid) && QuestGatherField = previousQuestGatherField && QuestGatherFieldSlot = previousQuestGatherSlot) {
+									nm_QuestLog(RotateQuest " refresh still wants " QuestGatherField " (slot " QuestGatherFieldSlot ") after the completion candidate; rechecking")
+									Sleep 1500
+									nm_OpenMenu("questlog", 1)
+									Sleep 500
+									nm_OpenMenu("questlog")
+									nm_%RotateQuest%QuestProg()
+								}
+								nm_QuestLog(RotateQuest " refresh result: " previousQuestGatherField " -> " QuestGatherField)
+								if (FieldPatternShift)
+									nm_setShiftLock(1)
+								questCompleteNow := %RotateQuest%QuestComplete
+								questScanValid := (RotateQuest = "Polar") ? PolarQuestScanValid : RileyQuestScanValid
+								questHasNextTask := questScanValid ? nm_QuestHasReadyStep(RotateQuest) : 0
+								if (!questScanValid || (!questHasNextTask && questCompleteNow = 0)) {
+									QuestGatherField := previousQuestGatherField
+									QuestGatherFieldSlot := previousQuestGatherSlot
+								}
+								questStepChanged := (questScanValid && questHasNextTask && (previousQuestGatherField != QuestGatherField || previousQuestGatherSlot != QuestGatherFieldSlot))
+								questReallyFinished := (questScanValid && questCompleteNow = 1 && !questHasNextTask)
+								questNoReadyWork := (questScanValid && questCompleteNow = 2 && !questHasNextTask)
+								nm_OpenMenu()
+								if (questStepChanged || questReallyFinished || questNoReadyWork) {
+									interruptReason := questReallyFinished ? "Quest Complete" : "Next Quest Step"
+									break
+								}
+							}
+						}
+					} else {
+						nm_%RotateQuest%QuestProg()
+						if(FieldPatternShift) {
+							nm_setShiftLock(1)
+						}
+						questCompleteNow := %RotateQuest%QuestComplete
+						questStepChanged := (thisfield != QuestGatherField)
+						questReallyFinished := (questCompleteNow = 1 && QuestGatherField = "None")
+						beeQuestReallyFinished := 0
+						if (RotateQuest = "Riley")
+							beeQuestReallyFinished := (RileyQuestScanValid && questReallyFinished)
+						else if (RotateQuest = "Bucko")
+							beeQuestReallyFinished := (BuckoQuestScanValid && questReallyFinished)
+						if (beeQuestReallyFinished) {
+							interruptReason := "Quest Complete"
 							break
 						}
-					} else
-						questInterruptCandidate := "", questInterruptCount := 0
+						if (questStepChanged || questReallyFinished) {
+							questState := QuestGatherField "|" questReallyFinished
+							if (questState = questInterruptCandidate)
+								questInterruptCount += 1
+							else
+							questInterruptCandidate := questState, questInterruptCount := 1
+							if (questInterruptCount >= 2) {
+								interruptReason := "Next Quest Step"
+								break
+							}
+						} else
+							questInterruptCandidate := "", questInterruptCount := 0
+					}
 				}
 			}
 	
@@ -21901,7 +22049,7 @@ nm_convert(ignoreActiveConvertState := 0, forceBalloonConvert := 0){
 
 nm_ConvertTrace(label, startTick := 0){
 	static debugEnabled := false ; Set true temporarily when diagnosing convert or Balloon behavior.
-	static maxBytes := 1024 * 1024
+	static maxBytes := 256 * 1024
 	if !debugEnabled
 		return
 	logPath := "settings\debug_log.txt"
@@ -23384,75 +23532,180 @@ nm_hotbar(boost:=0){
 }
 
 ;quest functions //todo: pending rewrite: lots of code duplication and inefficiencies!
+; Snapshot / restore of the per-scan quest task variables (used to reuse one Riley scan instead of repeating it)
+nm_QuestStateSave(){
+	global QuestGatherField, QuestGatherFieldSlot, QuestRedAnyField, QuestAnt, QuestRedBoost, QuestFeed, RileyLadybugs, RileyScorpions, RileyAll
+	return Map("QuestGatherField", QuestGatherField, "QuestGatherFieldSlot", QuestGatherFieldSlot, "QuestRedAnyField", QuestRedAnyField, "QuestAnt", QuestAnt, "QuestRedBoost", QuestRedBoost, "QuestFeed", QuestFeed, "RileyLadybugs", RileyLadybugs, "RileyScorpions", RileyScorpions, "RileyAll", RileyAll)
+}
+nm_QuestStateLoad(snap, includeRiley := 1){
+	global QuestGatherField, QuestGatherFieldSlot, QuestRedAnyField, QuestAnt, QuestRedBoost, QuestFeed, RileyLadybugs, RileyScorpions, RileyAll
+	QuestGatherField := snap["QuestGatherField"], QuestGatherFieldSlot := snap["QuestGatherFieldSlot"], QuestRedAnyField := snap["QuestRedAnyField"]
+	QuestAnt := snap["QuestAnt"], QuestRedBoost := snap["QuestRedBoost"], QuestFeed := snap["QuestFeed"]
+	if (includeRiley)
+		RileyLadybugs := snap["RileyLadybugs"], RileyScorpions := snap["RileyScorpions"], RileyAll := snap["RileyAll"]
+}
+; Persistent, size-capped log of quest scans (settings\quest_scan_log.txt) so misreads can be diagnosed afterwards
+nm_QuestLog(msg){
+	try {
+		if (FileExist("settings\quest_scan_log.txt") && FileGetSize("settings\quest_scan_log.txt") > 262144)
+			FileDelete "settings\quest_scan_log.txt"
+		FileAppend FormatTime(A_Now, "yyyy-MM-dd HH:mm:ss") "  " msg "`n", "settings\quest_scan_log.txt"
+	}
+}
+; Quest givers sorted by the user's priority ranks (1 = highest); equal ranks keep the default order
+nm_QuestGiverOrder(){
+	global PolarQuestRank, RileyQuestRank, BlackQuestRank, BuckoQuestRank, BrownQuestRank, HoneyQuestRank
+	names := ["Polar", "Riley", "Black", "Bucko", "Brown", "Honey"]
+	ranks := [PolarQuestRank, RileyQuestRank, BlackQuestRank, BuckoQuestRank, BrownQuestRank, HoneyQuestRank]
+	order := []
+	for idx, name in names {
+		rank := IsNumber(ranks[idx]) ? ranks[idx] : idx
+		pos := order.Length + 1
+		for k, other in order {
+			if (rank < other["rank"]) {
+				pos := k
+				break
+			}
+		}
+		order.InsertAt(pos, Map("name", name, "rank", rank))
+	}
+	result := []
+	for item in order
+		result.Push(item["name"])
+	return result
+}
 nm_QuestRotate(){
-	global QuestGatherField, QuestGatherFieldSlot, QuestRedAnyField, QuestAnt, QuestRedBoost, QuestFeed, RileyLadybugs, RileyScorpions, RileyAll, RotateQuest, BlackQuestCheck, BlackQuestComplete, LastBlackQuest, BrownQuestCheck, BuckoQuestCheck, BuckoQuestComplete, RileyQuestCheck, RileyQuestComplete, RileyQuestScanValid, HoneyQuestCheck, PolarQuestCheck, PolarQuestComplete, PolarQuestScanValid, GatherFieldBoostedStart, LastGlitter, MondoBuffCheck, PMondoGuid, LastGuid, MondoAction, LastMondoBuff, bitmaps
+	global QuestGatherField, QuestGatherFieldSlot, QuestGatherBlocked, QuestRedAnyField, QuestAnt, QuestRedBoost, QuestFeed, RileyLadybugs, RileyScorpions, RileyAll, RotateQuest, BlackQuestCheck, BlackQuestComplete, LastBlackQuest, BrownQuestCheck, BuckoQuestCheck, BuckoQuestComplete, HoneyQuestCheck, RileyQuestCheck, RileyQuestScanValid, PolarQuestScanValid, PolarQuestComplete, SessionQuestsComplete
+	global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
+	global RileyQuestSkipScan, PolarQuestSkipScan
+	QuestGatherBlocked := 0
 
 	if ((BlackQuestCheck=0) && (BrownQuestCheck=0) && (BuckoQuestCheck=0) && (RileyQuestCheck=0) && (HoneyQuestCheck=0) && !nm_PolarQuestEnabled())
 		return
-	if (nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt() || nm_MondoPlanterIgnore())
+	if (nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt() || nm_MondoPlanterIgnore()) {
+		if ((nm_PolarQuestEnabled() && !PolarQuestScanValid && QuestGatherField = "None")
+			|| (RileyQuestCheck && !RileyQuestScanValid && QuestGatherField = "None"))
+			QuestGatherBlocked := 1
 		return
+	}
+
+	order := nm_QuestGiverOrder()
+	rank := Map()
+	for idx, name in order
+		rank[name] := idx
 
 	;open quest log
 	nm_OpenMenu("questlog")
 
-	;polar bear quest
-	nm_PolarQuest()
-
-if (nm_PolarQuestEnabled() && (!PolarQuestScanValid || !PolarQuestComplete)) {
-    nm_OpenMenu()
-    nm_setStatus("Waiting", "Polar quest not confirmed; retrying scan")
-    return
-}
-
-;claim a completed Riley quest only after Polar is resolved
-	if (RileyQuestCheck) {
-		preflightQuestGatherField := QuestGatherField
-		preflightQuestGatherFieldSlot := QuestGatherFieldSlot
-		preflightQuestRedAnyField := QuestRedAnyField
-		preflightQuestAnt := QuestAnt
-		preflightQuestRedBoost := QuestRedBoost
-		preflightQuestFeed := QuestFeed
-		preflightRileyLadybugs := RileyLadybugs
-		preflightRileyScorpions := RileyScorpions
-		preflightRileyAll := RileyAll
-		nm_RileyQuestProg()
-		if (RileyQuestScanValid && RileyQuestComplete = 1) {
-			nm_RileyQuest()
-		} else {
-			QuestGatherField := preflightQuestGatherField
-			QuestGatherFieldSlot := preflightQuestGatherFieldSlot
-			QuestRedAnyField := preflightQuestRedAnyField
-			QuestAnt := preflightQuestAnt
-			QuestRedBoost := preflightQuestRedBoost
-			QuestFeed := preflightQuestFeed
-			RileyLadybugs := preflightRileyLadybugs
-			RileyScorpions := preflightRileyScorpions
-			RileyAll := preflightRileyAll
-		}
-	}
-
-
-	if (QuestGatherField = "None") {
-		;black bear quest first
-		nm_BlackQuest()
-
-		;black bear quest is complete but not yet time to turn in, move onto next quest
-		if(BlackQuestCheck=0 || (BlackQuestComplete && (nowUnix()-LastBlackQuest)<3600)) {
-			;bucko quest
-			nm_BuckoQuest()
-			if(BuckoQuestCheck=0 || BuckoQuestComplete=2) {
-				nm_RileyQuest()
+	;PHASE 1: hand in any finished Polar / Riley quest before doing any other quest work (highest rank first)
+	snaps := Map(), snapTick := Map(), snapCount := Map()
+	lastScan := ""
+	for giver in order {
+		if (giver = "Polar" && nm_PolarQuestEnabled()) {
+			PolarQuestSkipScan := 0
+			nm_PolarQuest(1)
+			if (!PolarQuestScanValid) {
+				QuestGatherBlocked := 1
+				nm_OpenMenu()
+				nm_setStatus("Waiting", "Polar quest scan unavailable; retrying")
+				return
+			}
+			snaps["Polar"] := nm_QuestStateSave(), snapTick["Polar"] := A_TickCount, snapCount["Polar"] := SessionQuestsComplete
+			lastScan := "Polar"
+		} else if (giver = "Riley" && RileyQuestCheck) {
+			RileyQuestSkipScan := 0
+			nm_RileyQuest(1)
+			if (RileyQuestScanValid) {
+				snaps["Riley"] := nm_QuestStateSave(), snapTick["Riley"] := A_TickCount, snapCount["Riley"] := SessionQuestsComplete
+				lastScan := "Riley"
 			}
 		}
 	}
 
-	if (QuestGatherField = "None") {
-		;all previous quests did not set a QuestGatherField, so check brown bear quest
-		nm_BrownQuest()
+	;PHASE 2: do the quest work in rank order. A giver that leaves a gather field stops every lower giver, so
+	;e.g. Polar's field comes before Riley's mobs, and Riley only runs when Polar has nothing actionable.
+	QuestGatherField := "None", QuestGatherFieldSlot := 0
+	fieldOwner := ""
+	chainBlocked := 0
+	for giver in order {
+		if (giver = "Honey") {
+			; if Riley's scan failed and nothing else set a field, retry the scan next time rather than carrying on
+			if (rank["Honey"] = order.Length && QuestGatherField = "None" && RileyQuestCheck && !RileyQuestScanValid) {
+				QuestGatherBlocked := 1
+				nm_setStatus("Waiting", "Riley quest field not ready; retrying quest scan")
+				return
+			}
+			nm_HoneyQuest()
+			continue
+		}
+		if (QuestGatherField != "None")
+			continue
+
+		if (giver = "Polar") {
+			if (!nm_PolarQuestEnabled())
+				continue
+			; reuse the phase 1 scan when nothing has happened since (and the quest log row anchors are still right)
+			fresh := snaps.Has("Polar") && (A_TickCount - snapTick["Polar"] < 12000) && (SessionQuestsComplete = snapCount["Polar"])
+			if (fresh && (lastScan = "Polar" || snaps["Polar"]["QuestGatherField"] = "None")) {
+				nm_QuestStateLoad(snaps["Polar"], 0)
+				PolarQuestSkipScan := 1
+			} else
+				lastScan := "Polar"
+			nm_PolarQuest()
+			if (!PolarQuestScanValid) {
+				QuestGatherBlocked := 1
+				nm_OpenMenu()
+				nm_setStatus("Waiting", "Polar quest scan unavailable; retrying")
+				return
+			}
+			if (QuestGatherField != "None")
+				fieldOwner := "Polar"
+		} else if (giver = "Riley") {
+			if (!RileyQuestCheck || chainBlocked || !RileyQuestScanValid || !snaps.Has("Riley"))
+				continue
+			fresh := (A_TickCount - snapTick["Riley"] < 12000) && (SessionQuestsComplete = snapCount["Riley"])
+			if (fresh && (lastScan = "Riley" || snaps["Riley"]["QuestGatherField"] = "None")) {
+				nm_QuestStateLoad(snaps["Riley"])
+				RileyQuestSkipScan := 1
+			} else
+				lastScan := "Riley"
+			nm_RileyQuest()
+			if (QuestGatherField != "None")
+				fieldOwner := "Riley"
+		} else if (giver = "Black") {
+			if (!BlackQuestCheck || chainBlocked)
+				continue
+			nm_BlackQuest()
+			lastScan := "Black"
+			;black bear quest is complete but not yet time to turn in: move onto the next giver
+			if (!(BlackQuestComplete && (nowUnix()-LastBlackQuest)<3600))
+				chainBlocked := 1
+		} else if (giver = "Bucko") {
+			if (!BuckoQuestCheck || chainBlocked)
+				continue
+			nm_BuckoQuest()
+			lastScan := "Bucko"
+			if (BuckoQuestComplete != 2)
+				chainBlocked := 1
+		} else if (giver = "Brown") {
+			if (!BrownQuestCheck)
+				continue
+			nm_BrownQuest()
+			lastScan := "Brown"
+		}
 	}
 
-	;honey bee quest
-	nm_HoneyQuest()
+	if (rank["Honey"] != order.Length && QuestGatherField = "None" && RileyQuestCheck && !RileyQuestScanValid) {
+		QuestGatherBlocked := 1
+		nm_setStatus("Waiting", "Riley quest field not ready; retrying quest scan")
+		return
+	}
+
+	;A higher-ranked field task must not be interrupted by a lower-ranked Polar / Riley mob run
+	if (fieldOwner = "Polar" && RileyQuestCheck && rank["Polar"] < rank["Riley"])
+		RileyLadybugs := 0, RileyScorpions := 0, RileyAll := 0
+	else if (fieldOwner = "Riley" && nm_PolarQuestEnabled() && rank["Riley"] < rank["Polar"])
+		QuestLadybugs := 0, QuestRhinoBeetles := 0, QuestSpider := 0, QuestMantis := 0, QuestScorpions := 0, QuestWerewolf := 0
 }
 nm_HoneyQuest(){
 	global HoneyStart
@@ -23566,19 +23819,116 @@ nm_QuestBarColorNear(color, expected, tolerance := 24){
 	)
 }
 
-nm_QuestBarStatus(barX, barY){
-	greenSamples := 0
-	redSamples := 0
-	Loop 19 {
-		color := PixelGetColor(barX + 10 + (A_Index - 1) * 15, barY + 5)
-		if nm_QuestBarColorNear(color, 0xF46C55)
-			redSamples++
-		if nm_QuestBarColorNear(color, 0x6EFF60)
-			greenSamples++
+; Finds the row anchor from the quest title itself: starts inside the title bar (just above the OCR-detected title text)
+; and returns the y of the first objective bar below it, minus the gap. Same coordinate space as RileyStart[3]. -1 if not found.
+nm_QuestFindStartFromTitle(titleTextY){
+	global windowX, windowY, windowHeight, QuestBarInset, QuestBarGapSize
+	y0 := Max(0, titleTextY - 4)
+	h := Min(windowHeight - y0, 140)
+	if (h < 40)
+		return -1
+	pBMScan := Gdip_BitmapFromScreen(windowX + QuestBarInset "|" windowY + y0 "|290|" h)
+	if !pBMScan
+		return -1
+	found := -1
+	Loop h {
+		y := A_Index - 1
+		bar := 0
+		for sampleX in [4, 270] {
+			color := Gdip_GetPixel(pBMScan, sampleX, y)
+			if (nm_QuestBarLooksGreen(color) || nm_QuestBarLooksRed(color))
+				bar := 1
+		}
+		if bar {
+			found := y0 + y - QuestBarGapSize
+			break
+		}
 	}
+	Gdip_DisposeImage(pBMScan)
+	return found
+}
+
+; Finds the real row anchor (bottom of the quest title bar) by colour: the first objective bar that follows a
+; pale title bar. Returns -1 when it can't be found. Same coordinate space as RileyStart[3] (relative to windowY).
+nm_QuestFindStart(approxY){
+	global windowX, windowY, windowHeight, QuestBarInset, QuestBarGapSize
+	y0 := Max(0, approxY - 70)
+	h := Min(windowHeight - y0, 220)
+	if (h < 60)
+		return -1
+	pBMScan := Gdip_BitmapFromScreen(windowX + QuestBarInset "|" windowY + y0 "|290|" h)
+	if !pBMScan
+		return -1
+	found := -1
+	seenTitle := 0
+	Loop h {
+		y := A_Index - 1
+		title := 0
+		bar := 0
+		for sampleX in [4, 270] {
+			color := Gdip_GetPixel(pBMScan, sampleX, y)
+			if (((color >> 16) & 0xFF) >= 205 && ((color >> 8) & 0xFF) >= 220 && (color & 0xFF) >= 230)
+				title := 1
+			else if (nm_QuestBarLooksGreen(color) || nm_QuestBarLooksRed(color))
+				bar := 1
+		}
+		if title
+			seenTitle := 1
+		else if (seenTitle && bar) {
+			found := y0 + y - QuestBarGapSize
+			break
+		}
+	}
+	Gdip_DisposeImage(pBMScan)
+	return found
+}
+
+nm_QuestBarStatus(barX, barY, allowNeedsSync := 0){
+	global QuestBarLastSamples
+	greenSamples := 0
+	brightGreenSamples := 0
+	redSamples := 0
+	totalSamples := 0
+	; Sample a grid over the whole bar instead of one thin line. Objective text covers part of every row, so a
+	; single line through the text read finished bars as "Unknown" whenever the row anchor was a few pixels off.
+	pBMBar := Gdip_BitmapFromScreen(barX "|" barY "|290|40")
+	if !pBMBar {
+		QuestBarLastSamples := "capture failed"
+		return "Unknown"
+	}
+	for sampleY in [5, 12, 19, 26, 33] {
+		Loop 19 {
+			color := Gdip_GetPixel(pBMBar, 10 + (A_Index - 1) * 15, sampleY)
+			totalSamples++
+			if nm_QuestBarLooksRed(color)
+				redSamples++
+			else if nm_QuestBarColorNear(color, 0x6EFF60, 24)
+				brightGreenSamples++
+			else if nm_QuestBarLooksGreen(color)
+				greenSamples++
+		}
+	}
+	Gdip_DisposeImage(pBMBar)
+	QuestBarLastSamples := "red=" redSamples " green=" greenSamples " bright=" brightGreenSamples " of " totalSamples
 	if (redSamples > 0)
 		return "Incomplete"
-	return (greenSamples >= 12) ? "Complete" : "Unknown"
+	; The dark green is the game's synced completion marker. A full bright-green bar is only a
+	; candidate: it must be rechecked after closing/reopening the quest log before being accepted.
+	if (greenSamples >= totalSamples * 0.5)
+		return "Complete"
+	if (greenSamples + brightGreenSamples >= totalSamples * 0.5)
+		return allowNeedsSync ? "NeedsSync" : "Unknown"
+	return "Unknown"
+}
+
+nm_QuestBarLooksGreen(color){
+	r := (color >> 16) & 0xFF, g := (color >> 8) & 0xFF, b := color & 0xFF
+	return (g >= 85 && g-r >= 25 && g-b >= 15)
+}
+
+nm_QuestBarLooksRed(color){
+	r := (color >> 16) & 0xFF, g := (color >> 8) & 0xFF, b := color & 0xFF
+	return (r >= 100 && r-g >= 25 && r-b >= 15)
 }
 
 ; The on-screen quest tracker explicitly adds "Talk to Polar Bear" to every finished objective.
@@ -23588,13 +23938,14 @@ nm_PolarHudReadyToClaim(stepCount){
 	global PolarStart, PolarQuest, PolarBear, QuestBarSize, QuestBarGapSize
 	hudW := Min(306, windowWidth)
 	rowH := QuestBarSize - QuestBarGapSize
+	trackerBottom := windowHeight - 45
 	if (hudW < 40 || rowH < 10 || PolarStart[1] != 0)
 		return 0
 	readyRows := 0
 	Loop stepCount {
 		rowSlot := PolarBear[PolarQuest][A_Index][1]
 		rowY := PolarStart[3] + QuestBarSize*(rowSlot-1) + QuestBarGapSize
-		if (rowY < 0 || rowY+rowH > windowHeight)
+		if (rowY < 0 || rowY+rowH > trackerBottom)
 			continue
 		pRow := Gdip_BitmapFromScreen(windowX "|" windowY+rowY "|" hudW "|" rowH)
 		if !pRow
@@ -23608,11 +23959,14 @@ nm_PolarHudReadyToClaim(stepCount){
 	return readyRows >= stepCount
 }
 
-nm_BeeHudObjectiveReadyToClaim(bee, rowSlot) {
+nm_QuestHudObjectiveStatus(bee, rowSlot) {
 	global windowX, windowY, windowWidth, windowHeight
 	global QuestBarSize, QuestBarGapSize
-	global RileyStart, BuckoStart
-	if (bee = "Riley") {
+	global PolarStart, RileyStart, BuckoStart
+	if (bee = "Polar") {
+		questStart := PolarStart
+		phrases := ["talktopolarbear"]
+	} else if (bee = "Riley") {
 		questStart := RileyStart
 		phrases := ["talktorileybee", "talktogiftedrileybee"]
 	} else {
@@ -23630,8 +23984,8 @@ nm_BeeHudObjectiveReadyToClaim(bee, rowSlot) {
 	if !pRow
 		return -1
 
-	; Prefer the visible current/target counter over the bar colour or OCR of the word "Complete".
-	; Near-full bars can look completely green even when the counter is still short.
+	; Read the visible current/target counter and explicit completion text. A short fraction
+	; blocks a bright full-looking bar; callers separately accept the darker synced green marker.
 	objectiveStatus := -1
 	phraseReady := 0
 	progressMarker := 0
@@ -23668,6 +24022,58 @@ nm_BeeHudObjectiveReadyToClaim(bee, rowSlot) {
 	if progressMarker
 		return 0
 	return phraseReady ? 1 : -1
+}
+
+nm_BeeHudObjectiveReadyToClaim(bee, rowSlot) => nm_QuestHudObjectiveStatus(bee, rowSlot)
+
+; Read only the already-visible quest tracker while gathering. No menu, scroll, or click is used here.
+; A candidate completion is confirmed by the caller with one close/reopen quest-log scan.
+nm_QuestGatherCompletionCandidate(questType){
+	global PolarQuest, PolarQuestScanValid, PolarBear, PolarStart
+	global RileyQuest, RileyQuestScanValid, RileyBee, RileyStart
+	global QuestGatherField, QuestGatherFieldSlot, windowX, windowY, QuestBarSize, QuestBarGapSize, QuestBarInset
+	if (QuestGatherField = "None" || QuestGatherFieldSlot < 1)
+		return 0
+	if (questType = "Polar") {
+		if (!PolarQuestScanValid || !PolarBear.Has(PolarQuest) || PolarStart[1] != 0)
+			return 0
+		objectives := PolarBear[PolarQuest]
+		questStart := PolarStart
+	} else if (questType = "Riley") {
+		if (!RileyQuestScanValid || !RileyBee.Has(RileyQuest) || RileyStart[1] != 0)
+			return 0
+		objectives := RileyBee[RileyQuest]
+		questStart := RileyStart
+	} else
+		return 0
+	for objective in objectives {
+		if (objective[1] != QuestGatherFieldSlot || objective[2] != "Collect")
+			continue
+		barY := windowY + questStart[3] + QuestBarSize*(objective[1]-1) + QuestBarGapSize
+		barStatus := nm_QuestBarStatus(windowX+QuestBarInset, barY, 1)
+		if (barStatus = "Incomplete")
+			return 0
+		if (barStatus = "Complete")
+			return 1
+		hudStatus := nm_QuestHudObjectiveStatus(questType, objective[1])
+		if (hudStatus = 0)
+			return 0
+		return (barStatus = "NeedsSync" || hudStatus = 1) ? 1 : 0
+	}
+	return 0
+}
+
+nm_QuestHasReadyStep(questType){
+	global QuestGatherField, QuestAnt, QuestRedBoost, QuestFeed
+	global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
+	global RileyLadybugs, RileyScorpions, RileyAll
+	if (QuestGatherField != "None")
+		return 1
+	if (questType = "Polar")
+		return (QuestLadybugs || QuestRhinoBeetles || QuestSpider || QuestMantis || QuestScorpions || QuestWerewolf) ? 1 : 0
+	if (questType = "Riley")
+		return (QuestAnt || QuestRedBoost || QuestFeed != "None" || RileyLadybugs || RileyScorpions || RileyAll) ? 1 : 0
+	return 0
 }
 nm_PolarQuestEnabled() {
 	global PolarQuestCheck, PolarBloomQuestBlocked
@@ -23808,9 +24214,9 @@ if(Qfound[1]=0){
 					continue
 				result := 1
 			} else {
-				filename:=(key . ".png")
+				filename := key ".png"
 				try
-					result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*10 nm_image_assets\" fileName)
+					result := ImageSearch(&FoundX, &FoundY, windowX, windowY+Max(0, PolarStart[3]-30), windowX+306, windowY+PolarStart[3], "*10 " A_WorkingDir "\nm_image_assets\" filename)
 				catch
 					result := 0
 			}
@@ -23832,31 +24238,37 @@ if(Qfound[1]=0){
 					return
 				}
 				questSteps:=PolarBear[key].Length
-				;make sure full quest is visible
+				; Require every full objective row to fit inside the tracker viewport.
+				polarRowsVisible := 0
+				firstRowSlot := PolarBear[key][1][1]
+				lastRowSlot := firstRowSlot
+				loop questSteps {
+					rowSlot := PolarBear[key][A_Index][1]
+					firstRowSlot := Min(firstRowSlot, rowSlot)
+					lastRowSlot := Max(lastRowSlot, rowSlot)
+				}
 				loop 5 {
-					found:=0
-					NextY:=windowY+PolarStart[3]
-					loop questSteps {
-						try
-							result := ImageSearch(&FoundX, &FoundY, windowX+QuestBarInset, NextY, windowX+QuestBarInset+300, NextY+QuestBarGapSize, "*5 nm_image_assets\questbargap.png")
-						catch
-							result := 0
-						if(result = 1) {
-							NextY:=NextY+QuestBarSize
-							found:=found+1
-						} else {
-							break
-						}
+					scrollAttempt := A_Index
+					firstObjectiveTop := PolarStart[3] + QuestBarSize*(firstRowSlot-1) + QuestBarGapSize
+					lastObjectiveBottom := PolarStart[3] + QuestBarSize*lastRowSlot
+					trackerTop := offsetY + 180
+					trackerBottom := windowHeight - 45
+					if (firstObjectiveTop >= trackerTop && lastObjectiveBottom <= trackerBottom) {
+						polarRowsVisible := 1
+						break 2
 					}
-					if(found<questSteps) {
+					if (scrollAttempt < 5) {
 						MouseMove windowX+30, windowY+offsetY+225
 						Sleep 50
-						Send "{WheelDown 1}"
+						if (lastObjectiveBottom > trackerBottom) {
+							Send "{WheelDown 1}"
+							PolarStart[3]-=150
+						} else {
+							Send "{WheelUp 1}"
+							PolarStart[3]+=150
+						}
 						Sleep 50
-						PolarStart[3]-=150
 						Sleep 500
-					} else {
-						break 2
 					}
 				}
 				break
@@ -23870,6 +24282,15 @@ if(Qfound[1]=0){
 			nm_OpenMenu()
 			return
 		}
+		if (!polarRowsVisible) {
+			PolarQuestScanValid := 0
+			PolarQuestProgress := "Unknown|Polar objectives are clipped in the quest tracker; lower-priority quests paused"
+			IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
+			MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
+			nm_OCR_Log("Polar objectives remained clipped after scrolling; skipping progress decisions")
+			nm_OpenMenu()
+			return
+		}
 ;Update Polar quest progress in GUI
 		;also set next steps
 		QuestGatherField:="None"
@@ -23879,15 +24300,31 @@ if(Qfound[1]=0){
 		polarProgressUnknown := 0
 		num:=PolarBear[PolarQuest].Length
 		polarQuestStatuses := []
+		polarReadyToClaim := nm_PolarHudReadyToClaim(num)
+		if (polarReadyToClaim)
+			nm_OCR_Log("All Polar objectives show Talk to Polar Bear; routing to turn-in")
 		loop num {
-			status := nm_QuestBarStatus(windowX+QuestBarInset, windowY+QuestBarSize*(PolarBear[PolarQuest][A_Index][1]-1)+PolarStart[3]+QuestBarGapSize)
+			rowSlot := PolarBear[PolarQuest][A_Index][1]
+			barStatus := nm_QuestBarStatus(windowX+QuestBarInset, windowY+QuestBarSize*(rowSlot-1)+PolarStart[3]+QuestBarGapSize)
+			hudStatus := nm_QuestHudObjectiveStatus("Polar", rowSlot)
+			status := barStatus
+			if (polarReadyToClaim)
+				status := "Complete"
+			else if (barStatus = "Incomplete")
+				status := "Incomplete"
+			else if (barStatus = "Complete" || hudStatus = 1)
+				status := "Complete"
+			else if (hudStatus = 0)
+				status := "Incomplete"
+			else
+				status := "Unknown"
+			nm_OCR_Log("Polar quest row " rowSlot " bar=" barStatus " hud=" hudStatus " final=" status)
 			polarQuestStatuses.Push(status)
 		}
-		polarHudReady := nm_PolarHudReadyToClaim(num)
 		loop num {
 			action:=PolarBear[PolarQuest][A_Index][2]
 			where:=PolarBear[PolarQuest][A_Index][3]
-			questbarStatus := polarHudReady ? "Complete" : polarQuestStatuses[A_Index]
+			questbarStatus := polarQuestStatuses[A_Index]
 			if (questbarStatus = "Incomplete") {
 				PolarQuestComplete:=0
 				completeness:="Incomplete"
@@ -23923,13 +24360,20 @@ if(Qfound[1]=0){
 		}
 	}
 }
-nm_PolarQuest(){
+nm_PolarQuest(turnInOnly := 0){
+	global PolarQuestSkipScan
 	global PolarQuestCheck, PolarBloomQuestBlocked, PolarQuest, PolarQuestComplete, PolarQuestScanValid, QuestGatherField, QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf, LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf, MonsterRespawnTime, RotateQuest, TotalQuestsComplete, SessionQuestsComplete
 	if(!nm_PolarQuestEnabled())
 		return
 	nm_setShiftLock(0)
 	RotateQuest:="Polar"
-	nm_PolarQuestProg()
+	if (IsSet(PolarQuestSkipScan) && PolarQuestSkipScan && PolarQuestScanValid) {
+		PolarQuestSkipScan := 0
+		nm_QuestLog("Polar quest: reusing the scan just taken")
+	} else {
+		PolarQuestSkipScan := 0
+		nm_PolarQuestProg()
+	}
 	if (PolarBloomQuestBlocked || !PolarQuestScanValid)
 		return
 	if(PolarQuestComplete = 1) {
@@ -23947,6 +24391,8 @@ nm_PolarQuest(){
 			IniWrite SessionQuestsComplete, "settings\nm_config.ini", "Status", "SessionQuestsComplete"
 		}
 	}
+	if (turnInOnly)
+		return
 	;do quest stuff
 	if(PolarQuestComplete != 1) {
 		if ((QuestLadybugs && (nowUnix()-LastBugrunLadybugs)>floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (QuestRhinoBeetles && (nowUnix()-LastBugrunRhinoBeetles)>floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (QuestSpider && (nowUnix()-LastBugrunSpider)>floor(1830*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (QuestMantis && (nowUnix()-LastBugrunMantis)>floor(1230*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (QuestScorpions && (nowUnix()-LastBugrunScorpions)>floor(1230*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (QuestWerewolf && (nowUnix()-LastBugrunWerewolf)>floor(3600*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01)))){
@@ -23976,11 +24422,12 @@ nm_PolarQuest(){
 }
 nm_RileyQuestProg(){
 	global RileyQuestCheck, RileyPetalQuestCheck, RileyPetalQuestBlocked, RileyBee, RileyQuest, RileyStart, HiveBees, FieldName1, LastAntPass, LastRedBoost, RileyLadybugs, RileyScorpions, RileyAll
+	global windowX, windowY, windowWidth, windowHeight
 	global QuestGatherField:="None"
 	global QuestGatherFieldSlot:=0
 	global RileyQuestComplete:=2
 	global RileyQuestProgress
-	global RileyQuestScanValid
+	global RileyQuestScanValid, QuestBarLastSamples
 	RileyQuestScanValid := 0
 	global QuestAnt:=0
 	global QuestRedBoost:=0
@@ -23997,52 +24444,60 @@ nm_RileyQuestProg(){
 
 	hwnd := GetRobloxHWND()
 	offsetY := GetYOffset(hwnd)
-	;search for riley quest
-	Loop 70
-	{
-		Qfound:=nm_imgSearch("riley.png",50,"quest")
-		if (Qfound[1]=0) {
-			if (A_Index > 1)
-				Gdip_DisposeImage(pBMLog)
-			break
-		}
-
-		Qfound:=nm_imgSearch("riley2.png",50,"quest")
-		if (Qfound[1]=0) {
-			if (A_Index > 1)
-				Gdip_DisposeImage(pBMLog)
-			break
-		}
-
-		ActivateRoblox()
-		switch A_Index
-		{
-			case 1:
-			GetRobloxClientPos(hwnd)
-			MouseMove windowX+30, windowY+offsetY+200, 5
-			Loop 50 ; scroll all the way up
-			{
-				MouseMove windowX+30, windowY+offsetY+200, 5
-				sendinput "{WheelUp}"
-				Sleep 50
-			}
-			pBMLog := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
-
-			default:
-			GetRobloxClientPos(hwnd)
-			MouseMove windowX+30, windowY+offsetY+200, 5
-			sendinput "{WheelDown}"
-			Sleep 500 ; wait for scroll to finish
-			pBMScreen := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
-			if (Gdip_ImageSearch(pBMScreen, pBMLog, , , , , , 50) = 1) { ; end of quest log
-				Gdip_DisposeImage(pBMLog), Gdip_DisposeImage(pBMScreen)
-				break
-			}
-			Gdip_DisposeImage(pBMLog), pBMLog := Gdip_CloneBitmap(pBMScreen), Gdip_DisposeImage(pBMScreen)
-		}
+	; Scroll the quest list from the top, looking for the Riley Bee header with OCR.
+	; The old riley.png/riley2.png images are font-sensitive and must not be required together.
+	ActivateRoblox()
+	GetRobloxClientPos(hwnd)
+	MouseMove windowX+30, windowY+offsetY+200, 5
+	Loop 50 {
+		MouseMove windowX+30, windowY+offsetY+200, 5
+		sendinput "{WheelUp}"
+		Sleep 50
 	}
+	Sleep 300
+	pBMLog := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
+	Qfound := [1, 0, 0]
+	Loop 70 {
+		GetRobloxClientPos(hwnd)
+		rileyHeaderMatch := nm_OCRMatchNames(["Riley Bee"], 0, 150, Min(306, windowWidth), Max(8, windowHeight-195), windowX, windowY, 2)
+		if (rileyHeaderMatch) {
+			Qfound := [0, rileyHeaderMatch[2], rileyHeaderMatch[3]]
+			break
+		}
+		; Keep the old-font title images as a fallback when OCR cannot read the header.
+		Qfound := nm_imgSearch("riley.png", 50, "quest")
+		if (Qfound[1] != 0)
+			Qfound := nm_imgSearch("riley2.png", 50, "quest")
+		if (Qfound[1] = 0)
+			break
+		MouseMove windowX+30, windowY+offsetY+200, 5
+		sendinput "{WheelDown}"
+		Sleep 500
+		pBMScreen := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
+		if (pBMLog && pBMScreen && Gdip_ImageSearch(pBMScreen, pBMLog, , , , , , 50) = 1) {
+			Gdip_DisposeImage(pBMLog), Gdip_DisposeImage(pBMScreen)
+			pBMLog := 0
+			break
+		}
+		if (pBMLog)
+			Gdip_DisposeImage(pBMLog)
+		if (pBMScreen) {
+			pBMLog := Gdip_CloneBitmap(pBMScreen)
+			Gdip_DisposeImage(pBMScreen)
+		} else
+			pBMLog := 0
+	}
+	if (pBMLog)
+		Gdip_DisposeImage(pBMLog)
 	Sleep 500
 
+	if (Qfound[1] != 0) {
+		RileyQuestProgress := "Unknown|Riley Bee quest header not found after scrolling the quest list"
+		IniWrite RileyQuestProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
+		MainGui["RileyQuestProgress"].Text := StrReplace(RileyQuestProgress, "|", Chr(10))
+		nm_OpenMenu()
+		return
+	}
 	if(Qfound[1]=0){
 		;locate exact bottom of quest title bar coordinates
 		;titlebar = 30 pixels high
@@ -24052,8 +24507,8 @@ nm_RileyQuestProg(){
 		MouseMove windowX+350, windowY+offsetY+100
 		xi := windowX
 		yi := windowY+Qfound[3]
-		ww := windowX+306
-		wh := windowY+windowHeight
+		ww := windowX+Min(306, windowWidth)
+		wh := windowY+Min(windowHeight, Qfound[3]+QuestBarSize)
 		fileName:="questbargap.png"
 		if DirExist(A_WorkingDir "\nm_image_assets")
 		{
@@ -24066,71 +24521,116 @@ nm_RileyQuestProg(){
 		} else {
 			MsgBox "Folder location cannot be found:`n" A_WorkingDir "\nm_image_assets\"
 		}
-		RileyStart:=(result = 1) ? [0, FoundX-windowX, FoundY-windowY] : [1, 0, 0]
-        ;determine quest name with OCR for the current font, then use legacy title images as fallback
-        rileyQuestNames := []
-        for key in RileyBee
-            rileyQuestNames.Push(key)
-        rileyQuestMatch := nm_OCRMatchNames(rileyQuestNames, 0, Max(0, RileyStart[3]-30), 306, 30, windowX, windowY, 2)
-        for key, value in RileyBee {
-            if (rileyQuestMatch) {
-                if (key != rileyQuestNames[rileyQuestMatch[1]])
-                    continue
-                result := 1
-            } else {
-                filename := (key . ".png")
-                try
-                    result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*10 nm_image_assets\" fileName)
-                catch
-                    result := 0
-            }
-            if(result = 1) {
-				RileyQuest:=key
-				if (!RileyPetalQuestCheck && RileyQuest = "Petals") {
-					if (!RileyPetalQuestBlocked) {
-						RileyQuestProgress := RileyQuest "|Petal quest skipped (disabled)"
-						IniWrite RileyQuestProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
-						MainGui["RileyQuestProgress"].Text := StrReplace(RileyQuestProgress, "|", Chr(10))
-						nm_setStatus("Waiting", "Riley Petal quest skipped (disabled)")
-					}
-					RileyPetalQuestBlocked := 1
-					RileyQuestComplete := 2
-					nm_OpenMenu()
-					return
+		; Use the objective divider when available; otherwise the OCR-detected Riley header gives a safe row anchor.
+		RileyStart := (result = 1) ? [0, FoundX-windowX, FoundY-windowY] : [0, 0, Qfound[3]+30]
+		rileyQuestName := ""
+		rileyQuestNames := []
+		rileyQuestOCRNames := []
+		for key in RileyBee {
+			rileyQuestNames.Push(key)
+		rileyQuestOCRNames.Push("Riley Bee " key)
+		}
+		titleTop := Max(0, Qfound[3]-12)
+		rileyQuestMatch := nm_OCRMatchNames(rileyQuestOCRNames, 0, titleTop, Min(306, windowWidth), 60, windowX, windowY, 2)
+		if (rileyQuestMatch)
+			rileyQuestName := rileyQuestNames[rileyQuestMatch[1]]
+		else {
+			; Legacy screenshots can bridge OCR misses, but search only the detected Riley header row.
+			for key in RileyBee {
+				filename := key ".png"
+				try
+					result := ImageSearch(&FoundX, &FoundY, windowX, windowY+titleTop, windowX+Min(306, windowWidth), windowY+titleTop+60, "*10 " A_WorkingDir "\nm_image_assets\" filename)
+				catch
+					result := 0
+				if (result = 1) {
+					rileyQuestName := key
+					break
 				}
-				RileyPetalQuestBlocked := 0
-				RileyQuestScanValid := 1
-                RileyQuestComplete := 1
-				questSteps:=RileyBee[key].Length
-				;make sure full quest is visible
-				loop 5 {
-					found:=0
-					NextY:=windowY+RileyStart[3]
-					loop questSteps {
-						try
-							result := ImageSearch(&FoundX, &FoundY, windowX+QuestBarInset, NextY, windowX+QuestBarInset+300, NextY+QuestBarGapSize, "*5 nm_image_assets\questbargap.png")
-						catch
-							result := 0
-						if(result = 1) {
-							NextY:=NextY+QuestBarSize
-							found:=found+1
-						} else {
-							break
-						}
-					}
-					if(found<questSteps) {
-						MouseMove windowX+30, windowY+offsetY+225
-						Sleep 50
-						Send "{WheelDown 1}"
-						Sleep 50
-						RileyStart[3]-=150
-						Sleep 500
-					} else {
-						break 2
-					}
-				}
+			}
+		}
+		if (rileyQuestName = "") {
+			RileyQuestProgress := "Unknown|Riley quest title unreadable; keeping the previous gather task"
+			IniWrite RileyQuestProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
+			MainGui["RileyQuestProgress"].Text := StrReplace(RileyQuestProgress, "|", Chr(10))
+			nm_OCR_Log("Riley quest title could not be validated; ignoring this scan")
+			nm_OpenMenu()
+			return
+		}
+		RileyQuest := rileyQuestName
+		nm_OCR_Log("Riley quest title validated: " RileyQuest)
+		if (!RileyPetalQuestCheck && RileyQuest = "Petals") {
+			if (!RileyPetalQuestBlocked) {
+				RileyQuestProgress := RileyQuest "|Petal quest skipped (disabled)"
+				IniWrite RileyQuestProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
+				MainGui["RileyQuestProgress"].Text := StrReplace(RileyQuestProgress, "|", Chr(10))
+				nm_setStatus("Waiting", "Riley Petal quest skipped (disabled)")
+			}
+			RileyPetalQuestBlocked := 1
+			RileyQuestComplete := 2
+			nm_OpenMenu()
+			return
+		}
+		RileyPetalQuestBlocked := 0
+		RileyQuestScanValid := 1
+		RileyQuestComplete := 1
+		questSteps:=RileyBee[RileyQuest].Length
+		; Make sure every complete objective row fits in the tracker before reading its state.
+		rileyRowsVisible := 0
+		firstRowSlot := RileyBee[RileyQuest][1][1]
+		lastRowSlot := firstRowSlot
+		loop questSteps {
+			rowSlot := RileyBee[RileyQuest][A_Index][1]
+			firstRowSlot := Min(firstRowSlot, rowSlot)
+			lastRowSlot := Max(lastRowSlot, rowSlot)
+		}
+		loop 5 {
+			scrollAttempt := A_Index
+			firstObjectiveTop := RileyStart[3] + QuestBarSize*(firstRowSlot-1) + QuestBarGapSize
+			lastObjectiveBottom := RileyStart[3] + QuestBarSize*lastRowSlot
+			trackerTop := offsetY + 180
+			trackerBottom := windowHeight - 45
+			if (firstObjectiveTop >= trackerTop && lastObjectiveBottom <= trackerBottom) {
+				rileyRowsVisible := 1
 				break
 			}
+			if (scrollAttempt < 5) {
+				MouseMove windowX+30, windowY+offsetY+225
+				Sleep 50
+				if (lastObjectiveBottom > trackerBottom) {
+					Send "{WheelDown 1}"
+					RileyStart[3]-=150
+				} else {
+					Send "{WheelUp 1}"
+					RileyStart[3]+=150
+				}
+				Sleep 50
+				Sleep 500
+			}
+		}
+		if (!rileyRowsVisible) {
+			RileyQuestScanValid := 0
+			RileyQuestProgress := RileyQuest "|Quest objectives are clipped in the tracker; keeping the previous task"
+			IniWrite RileyQuestProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
+			MainGui["RileyQuestProgress"].Text := StrReplace(RileyQuestProgress, "|", Chr(10))
+			nm_OpenMenu()
+			return
+		}
+		; The scroll step above is only an assumption (the list can stop short at its end, which left the rows 100px
+		; off), so find the title again and re-anchor the rows from the real bar colours.
+		rileyTitleNow := nm_OCRMatchNames(["Riley Bee"], 0, 150, Min(306, windowWidth), Max(8, windowHeight-195), windowX, windowY, 2)
+		calibratedStart := rileyTitleNow ? nm_QuestFindStartFromTitle(rileyTitleNow[3]) : -1
+		if (calibratedStart >= 0 && Abs(calibratedStart - RileyStart[3]) <= 250) {
+			if (calibratedStart != RileyStart[3])
+				nm_QuestLog("Riley row anchor corrected by title: " RileyStart[3] " -> " calibratedStart)
+			RileyStart[3] := calibratedStart
+		} else {
+			titleScanResult := calibratedStart
+			calibratedStart := nm_QuestFindStart(RileyStart[3])
+			if (calibratedStart >= 0 && Abs(calibratedStart - RileyStart[3]) <= 150) {
+				nm_QuestLog("Riley row anchor corrected by colour scan: " RileyStart[3] " -> " calibratedStart)
+				RileyStart[3] := calibratedStart
+			} else
+				nm_QuestLog("Riley row anchor NOT corrected (title scan " titleScanResult ", colour scan " calibratedStart ", kept " RileyStart[3] ")")
 		}
 		;Update Riley quest progress in GUI
 		;also set next steps
@@ -24146,20 +24646,23 @@ nm_RileyQuestProg(){
 		rileyQuestStatuses := []
 		loop num {
 			rowSlot := RileyBee[RileyQuest][A_Index][1]
-			barStatus := nm_QuestBarStatus(windowX+QuestBarInset, windowY+QuestBarSize*(rowSlot-1)+RileyStart[3]+QuestBarGapSize)
+			barStatus := nm_QuestBarStatus(windowX+QuestBarInset, windowY+QuestBarSize*(rowSlot-1)+RileyStart[3]+QuestBarGapSize, 1)
 			hudObjectiveStatus := nm_BeeHudObjectiveReadyToClaim("Riley", rowSlot)
 			status := barStatus
 			if (barStatus = "Incomplete")
 				status := "Incomplete"
+			else if (barStatus = "Complete")
+				status := "Complete"
+			else if (barStatus = "NeedsSync")
+				status := "Complete"
 			else if (hudObjectiveStatus = 0)
 				status := "Incomplete"
 			else if (hudObjectiveStatus = 1)
 				status := "Complete"
-			else if (barStatus = "Complete") {
-				actionForRow := RileyBee[RileyQuest][A_Index][2]
-				status := (actionForRow = "Collect") ? "Unknown" : "Complete"
-			}
+			else
+				status := "Unknown"
 			nm_OCR_Log("Riley quest row " rowSlot " bar=" barStatus " hud=" hudObjectiveStatus " final=" status)
+			nm_QuestLog("Riley " RileyQuest " row " rowSlot " (" RileyBee[RileyQuest][A_Index][2] " " RileyBee[RileyQuest][A_Index][3] ") bar=" barStatus " [" QuestBarLastSamples "] hud=" hudObjectiveStatus " final=" status " rowStartY=" RileyStart[3])
 			rileyQuestStatuses.Push(status)
 		}
 		loop num {
@@ -24244,6 +24747,7 @@ nm_RileyQuestProg(){
         }
 		IniWrite rileyProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
 		MainGui["RileyQuestProgress"].Text := StrReplace(rileyProgress, "|", "`n")
+		nm_QuestLog("Riley scan: " StrReplace(rileyProgress, "|", " / ") " => gather=" QuestGatherField " slot=" QuestGatherFieldSlot)
 		if(RileyLadybugs=0 && RileyScorpions=0 && RileyAll=0 && QuestGatherField="None" && QuestAnt=0 && QuestRedBoost=0 && QuestFeed="None" && QuestRedAnyField=0){
 			RileyQuestComplete:=1
 		} else { ;check if all doable things are done and everything else is on cooldown
@@ -24255,12 +24759,20 @@ nm_RileyQuestProg(){
 		}
 	}
 }
-nm_RileyQuest(){
+nm_RileyQuest(turnInOnly := 0){
 	global RileyQuestCheck, RileyQuestComplete, RileyQuestScanValid, RileyQuest, RotateQuest, QuestGatherField, QuestAnt, QuestRedBoost, QuestFeed, LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf, MonsterRespawnTime, RileyLadybugs, RileyScorpions, TotalQuestsComplete, SessionQuestsComplete
+	global RileyQuestSkipScan
 	if(!RileyQuestCheck)
 		return
 	RotateQuest:="Riley"
-	nm_RileyQuestProg()
+	if (IsSet(RileyQuestSkipScan) && RileyQuestSkipScan && RileyQuestScanValid) {
+		RileyQuestSkipScan := 0
+		nm_QuestLog("Riley quest: reusing the scan just taken")
+	} else {
+		RileyQuestSkipScan := 0
+		nm_RileyQuestProg()
+	}
+	scanTick := A_TickCount
 	if(RileyQuestComplete=1 && RileyQuestScanValid) {
 		nm_updateAction("Quest")
 		nm_gotoQuestgiver("Riley")
@@ -24274,6 +24786,8 @@ nm_RileyQuest(){
 			IniWrite SessionQuestsComplete, "settings\nm_config.ini", "Status", "SessionQuestsComplete"
 		}
 	}
+	if (turnInOnly)
+		return
 	if(RileyQuestComplete!=1){
 		if(QuestFeed!="none") {
 			nm_updateAction("Quest")
@@ -24288,7 +24802,8 @@ nm_RileyQuest(){
 		}
 		if nm_NightInterrupt()
 			return
-		nm_RileyQuestProg()
+		if ((A_TickCount - scanTick) > 5000)
+			nm_RileyQuestProg()
 		if(RileyQuestComplete=1 && RileyQuestScanValid) {
 			nm_gotoQuestgiver("Riley")
 			nm_RileyQuestProg()
@@ -27519,6 +28034,7 @@ start(*){
 	global CurrentField
 	global RecentFBoost:="None"
 	global QuestGatherField:="None"
+	global QuestGatherBlocked:=0
 	global BugDeathCheckLockout:=0
 	global AFBrollingDice:=0
 	global AFBuseGlitter:=0
