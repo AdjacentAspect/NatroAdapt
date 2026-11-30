@@ -208,12 +208,40 @@ nm_CheckNight() {
 
 	; Nighttime can change the scene to a uniform purple/blue shade, or leave it broadly dark.
 	; The old day-image veto was too broad: one tiny daytime-looking patch could block every night sample.
-	nightPatchFound := CheckBitmap("night", 16)
-	nightSceneState := nm_NightSceneState()
-	if ((nightPatchFound || nightSceneState) && nightConfidence < 6)
-		nightConfidence++
-	else if (!nightPatchFound && !nightSceneState && nightConfidence > 0)
-		nightConfidence := Max(0, nightConfidence - 2)
+	; only judge the lighting while gathering in a field (state 1) or at the hive converting (state 2); dark tunnels,
+	; caves and other areas passed while travelling look like night but are not
+	global state
+	if (state = 1 || state = 2) {
+		nightPatchFound := CheckBitmap("night", 16)
+		nightSceneState := nm_NightSceneState(&medianLum, &meanLum)
+		; Night is judged on a short moving window of readings rather than single frames: in a field at night the
+		; brightness hovers around 55-85 with occasional brighter frames, while daytime stays above ~105. A near-black
+		; frame (reset/loading fade) is ignored.
+		static recent := []
+		if (medianLum >= 30)
+			recent.Push([A_TickCount, medianLum])
+		while (recent.Length && (A_TickCount - recent[1][1] > 30000 || recent.Length > 5))
+			recent.RemoveAt(1)
+		avgLum := 0, darkCount := 0
+		for r in recent
+			avgLum += r[2], darkCount += (r[2] <= 100) ? 1 : 0
+		avgLum := recent.Length ? avgLum / recent.Length : 999
+		if (recent.Length >= 5 && avgLum <= 90 && darkCount >= 4)
+			nightConfidence := 6
+		else if (recent.Length >= 3 && avgLum <= 100)
+			nightConfidence := 2
+		else
+			nightConfidence := 0
+		; log when the verdict changes and at most once a minute otherwise
+		static lastLogKey := "", lastLogTime := 0
+		logKey := nightPatchFound "/" nightSceneState "/" nightConfidence
+		if (logKey != lastLogKey || nowUnix() - lastLogTime >= 60) {
+			nm_NightLog("median=" Round(medianLum) " mean=" Round(meanLum) " avg" recent.Length "=" Round(avgLum) " scene=" nightSceneState " patch=" nightPatchFound " confidence=" nightConfidence)
+			lastLogKey := logKey, lastLogTime := nowUnix()
+		}
+
+	} else if (nightConfidence > 0)
+		nightConfidence--
 
 	; max confidence (first trigger) or within 5 mins of last detection means night
 	night := (nightConfidence >= 6 || nowUnix()-NightLastDetected < 300) ? 1 : (nightConfidence > 1 ? 2 : 0)
@@ -250,37 +278,53 @@ nm_CheckNight() {
 	}
 }
 
-; Sample the unobstructed lower-middle game view for broad night shading and uniform dim colors.
-; Returns 1 for a broadly dark scene, 2 for a dim uniform scene, or 0 when neither is present.
-nm_NightSceneState() {
+; Night detection from the overall brightness of the game view.
+; Calibrated on screenshots: in Pine Tree Forest the median brightness of the sampled points is ~117-130 by day
+; and ~55-60 at night (hive wide view: ~110 day, ~62 night). The grid avoids the HUD (top-left buffs, top bars, the
+; right-hand chat/log messages and the hotbar). The black night sky/background is very dark, so it pulls the median down.
+; Returns 1 for a clearly dark (night) scene, 2 for a dim scene (possible dusk/dawn), 0 for day.
+nm_NightSceneState(&medianLum := 0, &meanLum := 0) {
 	global windowX, windowY, windowWidth, windowHeight
+	medianLum := 0, meanLum := 0
 	if (windowWidth < 400 || windowHeight < 300)
 		return 0
-	xRatios := [0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
-	yRatios := [0.58, 0.67, 0.76]
-	firstColor := -1, sampleCount := 0, darkCount := 0, uniformCount := 0, luminanceTotal := 0
-	for yRatio in yRatios {
-		for xRatio in xRatios {
+	lums := [], total := 0
+	for yRatio in [0.30, 0.38, 0.46, 0.54, 0.62, 0.70] {
+		for xRatio in [0.18, 0.26, 0.34, 0.42, 0.50, 0.58, 0.66] {
 			color := PixelGetColor(windowX + Round(windowWidth*xRatio), windowY + Round(windowHeight*yRatio))
-			red := (color >> 16) & 0xFF, green := (color >> 8) & 0xFF, blue := color & 0xFF
-			luminance := 0.2126*red + 0.7152*green + 0.0722*blue
-			luminanceTotal += luminance, sampleCount++
-			if (luminance <= 90)
-				darkCount++
-			if (firstColor < 0) {
-				firstColor := color
-				firstRed := red, firstGreen := green, firstBlue := blue
-			}
-			if (Abs(red-firstRed) <= 20 && Abs(green-firstGreen) <= 20 && Abs(blue-firstBlue) <= 20)
-				uniformCount++
+			lum := 0.2126*((color >> 16) & 0xFF) + 0.7152*((color >> 8) & 0xFF) + 0.0722*(color & 0xFF)
+			lums.Push(lum), total += lum
 		}
 	}
-	averageLuminance := luminanceTotal / sampleCount
-	if (darkCount >= 16 && averageLuminance <= 95)
+	meanLum := total / lums.Length
+	; median via simple sort
+	sorted := []
+	for v in lums {
+		pos := sorted.Length + 1
+		for k, o in sorted {
+			if (v < o) {
+				pos := k
+				break
+			}
+		}
+		sorted.InsertAt(pos, v)
+	}
+	medianLum := sorted[(sorted.Length + 1) // 2]
+	if (medianLum <= 80 && meanLum <= 90)
 		return 1
-	if (uniformCount >= 17 && averageLuminance <= 175)
+	if (medianLum <= 95)
 		return 2
 	return 0
+}
+; small capped log of what the night check measured, for tuning (settings\night_scan_log.txt)
+nm_NightLog(msg) {
+	static lastMsgTime := 0
+	try {
+		logPath := A_ScriptDir "\..\settings\night_scan_log.txt"
+		if (FileExist(logPath) && FileGetSize(logPath) > 131072)
+			FileDelete logPath
+		FileAppend FormatTime(A_Now, "yyyy-MM-dd HH:mm:ss") "  " msg "`n", logPath
+	}
 }
 
 nm_backpackFullBarVisible() {

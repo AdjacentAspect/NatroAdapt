@@ -15,6 +15,7 @@
     nm_Walk(24, FwdKey)
     nm_Walk(10, FwdKey, LeftKey)
     nm_Walk(16, BackKey)
+    send "{" RotRight " 2}" ; vicious rotation
 
 } else {
     nm_gotoramp()

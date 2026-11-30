@@ -122,6 +122,10 @@ OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
 VersionID := "1.1.2"
+; GitHub repo ("owner/repo") whose releases friends' macros check for updates. Leave empty to disable update checks.
+; Update checks are also skipped when running from a git checkout (a .git folder), so your own copy never prompts.
+UpdateRepo := ""
+LatestVer := VersionID ; replaced by the real latest version if an update check runs
 
 ;initial load warnings
 if (A_ScreenDPI != 96)
@@ -836,8 +840,8 @@ config["Status"] := Map("StatusLogReverse", 0
 		, "RileyQuestProgress", "Unknown"
 		, "PolarQuestRank", 1
 		, "RileyQuestRank", 2
-		, "BlackQuestRank", 3
-		, "BuckoQuestRank", 4
+		, "BlackQuestRank", 4
+		, "BuckoQuestRank", 3
 		, "BrownQuestRank", 5
 		, "HoneyQuestRank", 6)
 
@@ -1240,6 +1244,7 @@ SunflowerPlanters:=[["PetalPlanter", 1.5, 1.3415, 10.44] ; 2.01225
 QuestBarGapSize := 10
 QuestBarSize := 50
 QuestBarInset := 16
+QuestLogTicks := Map() ; remembered quest-log scroll position (wheel ticks from the top) per quest giver
 
 ;map: quest name, [objective array]
 PolarBear := Map("Aromatic Pie",
@@ -2548,7 +2553,7 @@ nm_NeverButton(*)
 }
 nm_UpdateButton(*)
 {
-	global latest_release, VersionID, UpdateGui
+	global latest_release, VersionID, UpdateGui, UpdateRepo
 	url := latest_release["assets"][1]["browser_download_url"]
 	olddir := A_WorkingDir
 	CopySettings := UpdateGui["CopySettings"].Value
@@ -2563,7 +2568,7 @@ nm_UpdateButton(*)
 		try
 		{
 			wr := ComObject("WinHttp.WinHttpRequest.5.1")
-			wr.Open("GET", "https://api.github.com/repos/NatroTeam/NatroMacro/tags?per_page=100", 1)
+			wr.Open("GET", "https://api.github.com/repos/" UpdateRepo "/tags?per_page=100", 1)
 			wr.SetRequestHeader("accept", "application/vnd.github+json")
 			wr.SetRequestHeader("X-GitHub-Api-Version", "2022-11-28")
 			wr.Send()
@@ -2575,7 +2580,7 @@ nm_UpdateButton(*)
 				throw
 
 			wr := ComObject("WinHttp.WinHttpRequest.5.1")
-			wr.Open("GET", "https://api.github.com/repos/NatroTeam/NatroMacro/compare/" base "..." latest_release["tag_name"] , 1)
+			wr.Open("GET", "https://api.github.com/repos/" UpdateRepo "/compare/" base "..." latest_release["tag_name"] , 1)
 			wr.SetRequestHeader("accept", "application/vnd.github+json")
 			wr.SetRequestHeader("X-GitHub-Api-Version", "2022-11-28")
 			wr.Send()
@@ -2649,9 +2654,10 @@ for k,v in ["PMondoGuid","PMondoGuidComplete","PFieldGuidExtend","PFieldGuidExte
 TabArr := ["Gather","Collect/Kill","Boost","Quests","Planters","Status","Settings","Misc","Credits", "Extensions"], (BuffDetectReset = 1) && TabArr.Push("Advanced")
 (TabCtrl := MainGui.Add("Tab", "x0 y-1 w500 h240 -Wrap", TabArr)).OnEvent("Change", (*) => TabCtrl.Focus())
 SendMessage 0x1331, 0, 20, , TabCtrl ; set minimum tab width
-; check for update
-try AsyncHttpRequest("GET", "https://api.github.com/repos/NatroTeam/NatroMacro/releases", nm_AutoUpdateHandler
-, Map("accept", "application/vnd.github+json", "X-GitHub-Api-Version", "2022-11-28"))
+; check for update (disabled unless UpdateRepo is set; never from a git checkout)
+if (UpdateRepo != "" && !DirExist(A_WorkingDir "\.git"))
+	try AsyncHttpRequest("GET", "https://api.github.com/repos/" UpdateRepo "/releases", nm_AutoUpdateHandler
+	, Map("accept", "application/vnd.github+json", "X-GitHub-Api-Version", "2022-11-28"))
 ; open Timers
 if (TimersOpen = 1)
 	run '"' exe_path32 '" /script "' A_WorkingDir '\submacros\PlanterTimers.ahk"'
@@ -3294,15 +3300,19 @@ MainGui.Add("Button", "x380 y78 w18 h18 vShrineRight Hidden", ">").OnEvent("Clic
 MainGui.Add("Button", "x313 y108 w80 h16 +Center vShrineAddSlot Hidden").OnEvent("Click", ba_AddShrineItem)
 
 ;hotbar
+HBTimeBusy := 0
 Loop 6
 {
 	i := A_Index + 1
 	MainGui.Add("Text", "x15 y" (95 + 20 * A_Index) " w10 +BackgroundTrans", i ":")
 	(GuiCtrl := MainGui.Add("DropDownList", "x25 y" (92 + 20 * A_Index) " w80 vHotbarWhile" i " Disabled", hotbarwhilelist)).Text := HotbarWhile%i%, GuiCtrl.OnEvent("Change", nm_HotbarWhile)
-	MainGui.Add("Text", "x113 y" (95 + 20 * A_Index) " cRed vHBOffText" i, "<-- OFF")
+	MainGui.Add("Text", "x113 y" (95 + 20 * A_Index) " cRed Hidden vHBOffText" i, "<-- OFF")
 	MainGui.Add("Text", "x106 y" (95 + 20 * A_Index) " w120 vHBText" i " Hidden")
-	MainGui.Add("Text", "x108 y" (95 + 20 * A_Index) " w62 vHBTimeText" i " +Center Hidden").OnEvent("Click", nm_HotbarEditTime)
-	MainGui.Add("UpDown", "x170 y" (94 + 20 * A_Index) " w10 h16 -16 Range1-99999 vHotbarTime" i " Hidden Disabled", HotbarTime%i%).OnEvent("Change", nm_HotbarTimeUpDown)
+	(GuiCtrl := MainGui.Add("Edit", "x108 y" (93 + 20 * A_Index) " w24 h18 Number Limit4 Center vHBMin" i " Hidden Disabled", HotbarTime%i%//60)).OnEvent("Change", nm_HotbarTimeEdit), GuiCtrl.OnEvent("LoseFocus", nm_HotbarTimeNormalize)
+	MainGui.Add("Text", "x133 y" (95 + 20 * A_Index) " w9 vHBMinLbl" i " Hidden", "m")
+	(GuiCtrl := MainGui.Add("Edit", "x142 y" (93 + 20 * A_Index) " w22 h18 Number Limit2 Center vHBSec" i " Hidden Disabled", Mod(HotbarTime%i%, 60))).OnEvent("Change", nm_HotbarTimeEdit), GuiCtrl.OnEvent("LoseFocus", nm_HotbarTimeNormalize)
+	MainGui.Add("Text", "x165 y" (95 + 20 * A_Index) " w8 vHBSecLbl" i " Hidden", "s")
+	MainGui.Add("UpDown", "x173 y" (94 + 20 * A_Index) " w10 h16 -16 Range1-99999 vHotbarTime" i " Hidden Disabled", HotbarTime%i%).OnEvent("Change", nm_HotbarTimeUpDown)
 	MainGui.Add("Text", "x188 y" (94 + 20 * A_Index) " w62 vHBConditionText" i " +Center Hidden")
 	(GuiCtrl := MainGui.Add("UpDown", "x250 y" (94 + 20 * A_Index) " w10 h16 -16 Range1-100 vHotbarMax" i " Hidden Disabled", HotbarMax%i%)).Section := "Boost", GuiCtrl.OnEvent("Change", nm_hotbarMaxUpDown)
 	SetLoadingProgress(31+A_Index)
@@ -4112,6 +4122,18 @@ nm_TabBoostLock(){
 	MainGui["HotbarTime5"].Enabled := 0
 	MainGui["HotbarTime6"].Enabled := 0
 	MainGui["HotbarTime7"].Enabled := 0
+	MainGui["HBMin2"].Enabled := 0
+	MainGui["HBSec2"].Enabled := 0
+	MainGui["HBMin3"].Enabled := 0
+	MainGui["HBSec3"].Enabled := 0
+	MainGui["HBMin4"].Enabled := 0
+	MainGui["HBSec4"].Enabled := 0
+	MainGui["HBMin5"].Enabled := 0
+	MainGui["HBSec5"].Enabled := 0
+	MainGui["HBMin6"].Enabled := 0
+	MainGui["HBSec6"].Enabled := 0
+	MainGui["HBMin7"].Enabled := 0
+	MainGui["HBSec7"].Enabled := 0
 	MainGui["HotbarMax2"].Enabled := 0
 	MainGui["HotbarMax3"].Enabled := 0
 	MainGui["HotbarMax4"].Enabled := 0
@@ -4163,6 +4185,18 @@ nm_TabBoostUnLock(){
 	MainGui["HotbarTime5"].Enabled := 1
 	MainGui["HotbarTime6"].Enabled := 1
 	MainGui["HotbarTime7"].Enabled := 1
+	MainGui["HBMin2"].Enabled := 1
+	MainGui["HBSec2"].Enabled := 1
+	MainGui["HBMin3"].Enabled := 1
+	MainGui["HBSec3"].Enabled := 1
+	MainGui["HBMin4"].Enabled := 1
+	MainGui["HBSec4"].Enabled := 1
+	MainGui["HBMin5"].Enabled := 1
+	MainGui["HBSec5"].Enabled := 1
+	MainGui["HBMin6"].Enabled := 1
+	MainGui["HBSec6"].Enabled := 1
+	MainGui["HBMin7"].Enabled := 1
+	MainGui["HBSec7"].Enabled := 1
 	MainGui["HotbarMax2"].Enabled := 1
 	MainGui["HotbarMax3"].Enabled := 1
 	MainGui["HotbarMax4"].Enabled := 1
@@ -5692,12 +5726,13 @@ nm_HotbarWhile(GuiCtrl?, *){
 		i := A_Index + 1
 		if (!IsSet(GuiCtrl) || (GuiCtrl.Name = "HotbarWhile" i)) {
 			HotbarWhile%i% := MainGui["HotbarWhile" i].Text
+			MainGui["HBOffText" i].Visible := (HotbarWhile%i% = "never")
 			switch HotbarWhile%i%, 0
 			{
 				case "microconverter":
 				MainGui["HBText" i].Text := PFieldBoosted ? "@ Boosted" : "@ Full Pack"
 				MainGui["HotbarTime" i].Visible := 0
-				MainGui["HBTimeText" i].Visible := 0
+				nm_HotbarTimeVis(i, 0)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 1
@@ -5705,7 +5740,7 @@ nm_HotbarWhile(GuiCtrl?, *){
 				case "whirligig":
 				MainGui["HBText" i].Text := PFieldBoosted ? "@ Boosted" : "@ Hive Return"
 				MainGui["HotbarTime" i].Visible := 0
-				MainGui["HBTimeText" i].Visible := 0
+				nm_HotbarTimeVis(i, 0)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 1
@@ -5713,7 +5748,7 @@ nm_HotbarWhile(GuiCtrl?, *){
 				case "enzymes":
 				MainGui["HBText" i].Text := "@ Balloon Convert"
 				MainGui["HotbarTime" i].Visible := 0
-				MainGui["HBTimeText" i].Visible := 0
+				nm_HotbarTimeVis(i, 0)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 1
@@ -5721,7 +5756,7 @@ nm_HotbarWhile(GuiCtrl?, *){
 				case "glitter":
 				MainGui["HBText" i].Text := "@ Boosted"
 				MainGui["HotbarTime" i].Visible := 0
-				MainGui["HBTimeText" i].Visible := 0
+				nm_HotbarTimeVis(i, 0)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 1
@@ -5735,7 +5770,7 @@ nm_HotbarWhile(GuiCtrl?, *){
 						HotbarWhile%i% := "Never"
 						MainGui["HotbarWhile" i].Text := "Never"
 						MainGui["HotbarTime" i].Visible := 0
-						MainGui["HBTimeText" i].Visible := 0
+						nm_HotbarTimeVis(i, 0)
 						MainGui["HBConditionText" i].Visible := 0
 						MainGui["HotbarMax" i].Visible := 0
 						MainGui["HBText" i].Visible := 0
@@ -5746,29 +5781,29 @@ nm_HotbarWhile(GuiCtrl?, *){
 					HotbarMax%i% := MainGui["HotbarMax" i].Value
 					HotbarTime%i% := MainGui["HotbarTime" i].Value
 					MainGui["HBConditionText" i].Text := "Until: " HotbarMax%i% "%"
-					MainGui["HBTimeText" i].Text := hmsFromSeconds(HotbarTime%i%)
+					nm_HotbarTimeSet(i)
 					MainGui["HBText" i].Visible := 0
 					MainGui["HotbarTime" i].Visible := 1
-					MainGui["HBTimeText" i].Visible := 1
+					nm_HotbarTimeVis(i, 1)
 					MainGui["HBConditionText" i].Visible := 1
 					MainGui["HotbarMax" i].Visible := 1
 				}
 
 				case "never":
 				MainGui["HotbarTime" i].Visible := 0
-				MainGui["HBTimeText" i].Visible := 0
+				nm_HotbarTimeVis(i, 0)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 0
 
 				default:
 				HotbarTime%i% := MainGui["HotbarTime" i].Value
-				MainGui["HBTimeText" i].Text := hmsFromSeconds(HotbarTime%i%)
+				nm_HotbarTimeSet(i)
 				MainGui["HBConditionText" i].Visible := 0
 				MainGui["HotbarMax" i].Visible := 0
 				MainGui["HBText" i].Visible := 0
 				MainGui["HotbarTime" i].Visible := 1
-				MainGui["HBTimeText" i].Visible := 1
+				nm_HotbarTimeVis(i, 1)
 			}
 			IniWrite HotbarWhile%i%, "settings\nm_config.ini", "Boost", "HotbarWhile" i
 		}
@@ -5778,22 +5813,39 @@ nm_HotbarTimeUpDown(GuiCtrl, *){
 	global
 	local i := SubStr(GuiCtrl.Name, -1)
 	HotbarTime%i% := MainGui["HotbarTime" i].Value
-	MainGui["HBTimeText" i].Text := hmsFromSeconds(HotbarTime%i%)
+	nm_HotbarTimeSet(i)
 	IniWrite HotbarTime%i%, "settings\nm_config.ini", "Boost", "HotbarTime" i
 }
-nm_HotbarEditTime(GuiCtrl, *){
-	global HotbarTime2, HotbarTime3, HotbarTime4, HotbarTime5, HotbarTime6, HotbarTime7
-	MainGui.Opt("+OwnDialogs")
-	i := SubStr(GuiCtrl.Name, -1)
-	time := InputBox("Enter the number of seconds (1-99999) to wait between each use of Hotbar " i ":", "Hotbar Slot Time", "T30").Value
-	if (time ~= "i)^\d{1,5}$")
-	{
-		MainGui["HotbarTime" i].Value := HotbarTime%i% := time
-		MainGui["HBTimeText" i].Text := hmsFromSeconds(HotbarTime%i%)
-		IniWrite HotbarTime%i%, "settings\nm_config.ini", "Boost", "HotbarTime" i
-	}
-	else if (time != "")
-		MsgBox "You must enter a valid number of seconds between 1 and 99999!", "Hotbar Slot Time", 0x40030 " T20"
+nm_HotbarTimeVis(i, vis){
+	for ctrl in ["HBMin", "HBMinLbl", "HBSec", "HBSecLbl"]
+		MainGui[ctrl i].Visible := vis
+}
+; show the stored number of seconds as separate minutes / seconds boxes
+nm_HotbarTimeSet(i){
+	global
+	local t := HotbarTime%i%
+	HBTimeBusy := 1
+	MainGui["HBMin" i].Value := t // 60
+	MainGui["HBSec" i].Value := Mod(t, 60)
+	HBTimeBusy := 0
+}
+; typing in either box: update the setting as soon as the combined time is at least 1 second
+nm_HotbarTimeEdit(GuiCtrl, *){
+	global
+	if (HBTimeBusy)
+		return
+	local i := SubStr(GuiCtrl.Name, -1), m := MainGui["HBMin" i].Value, s := MainGui["HBSec" i].Value, t
+	t := Min((m = "" ? 0 : Integer(m)) * 60 + (s = "" ? 0 : Integer(s)), 99999)
+	if (t < 1)
+		return
+	MainGui["HotbarTime" i].Value := HotbarTime%i% := t
+	IniWrite t, "settings\nm_config.ini", "Boost", "HotbarTime" i
+}
+; leaving a box: tidy up (e.g. 90 seconds becomes 1m 30s, empty/zero goes back to the last valid time)
+nm_HotbarTimeNormalize(GuiCtrl, *){
+	local i := SubStr(GuiCtrl.Name, -1)
+	nm_HotbarTimeEdit(GuiCtrl)
+	nm_HotbarTimeSet(i)
 }
 nm_hotbarMaxUpDown(GuiCtrl, *){
 	global
@@ -14314,6 +14366,11 @@ nm_setStatus(newState:=0, newObjective:=0){
 			statuslog.Push(SubStr(A_LoopField, 8))
 	}
 
+	; say which quest a mob run is for, e.g. "Ladybugs (Strawberry) - Riley Quest"
+	if (newState = "Traveling" && newObjective && RegExMatch(newObjective, "^(Ladybugs|Rhino Beetles|Spider|Mantis|Scorpions|Werewolf)")) {
+		if (questReason := nm_QuestMobReason(newObjective))
+			newObjective .= " - " questReason
+	}
 	if (newState != "Detected") {
 		if(newState)
 			state:=newState
@@ -23067,7 +23124,59 @@ nm_confirmNight()
 			isNight := 1
 
 	Gdip_DisposeImage(pBMArea)
+
+	; The bitmaps above can go stale between game updates, so also accept a black night sky: with the camera tilted
+	; up, most of the upper-middle of the view is near-black at night but bright by day.
+	if !isNight {
+		pBMSky := Gdip_BitmapFromScreen(windowX+Round(windowWidth*0.3) "|" windowY+Round(windowHeight*0.12) "|" Round(windowWidth*0.4) "|" Round(windowHeight*0.38))
+		if pBMSky {
+			skyW := Gdip_GetImageWidth(pBMSky), skyH := Gdip_GetImageHeight(pBMSky), darkSky := 0, skyTotal := 0
+			for yr in [0.1, 0.3, 0.5, 0.7, 0.9] {
+				for xr in [0.1, 0.25, 0.4, 0.55, 0.7, 0.85] {
+					argb := Gdip_GetPixel(pBMSky, Round(skyW*xr), Round(skyH*yr))
+					lum := 0.2126*((argb >> 16) & 0xFF) + 0.7152*((argb >> 8) & 0xFF) + 0.0722*(argb & 0xFF)
+					skyTotal++, darkSky += (lum < 40) ? 1 : 0
+				}
+			}
+			Gdip_DisposeImage(pBMSky)
+			if (darkSky >= skyTotal * 0.6)
+				isNight := 1
+		}
+	}
+	; Brightness fallback, same idea as the background detector: the whole view is dim at night and bright by day.
+	; A field wall or trees can fill the view and hide the black sky, so a dim scene on its own is accepted too
+	; (this step only runs after the background detector already saw several dim readings in a row).
+	viewLum := -1
+	if !isNight {
+		lumSum := 0, lumN := 0
+		Loop 4 {
+			pBMView := Gdip_BitmapFromScreen(windowX+Round(windowWidth*0.12) "|" windowY+Round(windowHeight*0.2) "|" Round(windowWidth*0.73) "|" Round(windowHeight*0.6))
+			if pBMView {
+				vw := Gdip_GetImageWidth(pBMView), vh := Gdip_GetImageHeight(pBMView), lums := []
+				for yr in [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95] {
+					for xr in [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95] {
+						argb := Gdip_GetPixel(pBMView, Round((vw-1)*xr), Round((vh-1)*yr))
+						lum := 0.2126*((argb >> 16) & 0xFF) + 0.7152*((argb >> 8) & 0xFF) + 0.0722*(argb & 0xFF)
+						pos := lums.Length + 1
+						while (pos > 1 && lums[pos-1] > lum)
+							pos--
+						lums.InsertAt(pos, lum)
+					}
+				}
+				Gdip_DisposeImage(pBMView)
+				lumSum += lums[(lums.Length + 1)//2], lumN++
+			}
+			Sleep 150
+		}
+		if lumN {
+			viewLum := Round(lumSum / lumN)
+			if (viewLum <= 100)
+				isNight := 1
+		}
+	}
 	Send "{" RotDown " 4}"
+
+	try FileAppend(FormatTime(A_Now, "yyyy-MM-dd HH:mm:ss") "  confirm view_median=" viewLum " isNight=" isNight "`n", A_WorkingDir "\settings\night_scan_log.txt")
 
 	if isNight
 		nm_SetStatus("Confirmed", "Night")
@@ -23544,6 +23653,53 @@ nm_QuestStateLoad(snap, includeRiley := 1){
 	if (includeRiley)
 		RileyLadybugs := snap["RileyLadybugs"], RileyScorpions := snap["RileyScorpions"], RileyAll := snap["RileyAll"]
 }
+; Announce (status log + Discord) the name of a quest giver's current quest, once per change
+nm_AnnounceQuest(giver, quest){
+	static last := Map()
+	quest := Trim(StrReplace(quest, "-", " "))
+	if (quest = "" || (last.Has(giver) && last[giver] = quest))
+		return
+	last[giver] := quest
+	nm_setStatus("Detected", giver " Quest: " quest)
+}
+; Which quests (if any) are the reason for a mob run, e.g. "Riley Quest" or "Polar + Bucko Quest"
+nm_QuestMobReason(objective){
+	global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
+		, RileyLadybugs, RileyScorpions, RileyAll, BuckoRhinoBeetles, BuckoMantis
+		, PolarQuestCheck, RileyQuestCheck, BuckoQuestCheck
+	polar := riley := bucko := 0
+	for mob in ["Ladybugs", "Rhino Beetles", "Spider", "Mantis", "Scorpions", "Werewolf"] {
+		if !InStr(objective, mob)
+			continue
+		switch mob {
+			case "Ladybugs":
+			polar |= QuestLadybugs ? 1 : 0, riley |= (RileyLadybugs || RileyAll) ? 1 : 0
+			case "Rhino Beetles":
+			polar |= QuestRhinoBeetles ? 1 : 0, riley |= RileyAll ? 1 : 0, bucko |= BuckoRhinoBeetles ? 1 : 0
+			case "Spider":
+			polar |= QuestSpider ? 1 : 0, riley |= RileyAll ? 1 : 0
+			case "Mantis":
+			polar |= QuestMantis ? 1 : 0, riley |= RileyAll ? 1 : 0, bucko |= BuckoMantis ? 1 : 0
+			case "Scorpions":
+			polar |= QuestScorpions ? 1 : 0, riley |= (RileyScorpions || RileyAll) ? 1 : 0
+			case "Werewolf":
+			polar |= QuestWerewolf ? 1 : 0, riley |= RileyAll ? 1 : 0
+		}
+	}
+	names := []
+	if (polar && PolarQuestCheck)
+		names.Push("Polar")
+	if (riley && RileyQuestCheck)
+		names.Push("Riley")
+	if (bucko && BuckoQuestCheck)
+		names.Push("Bucko")
+	if !names.Length
+		return ""
+	reason := ""
+	for n in names
+		reason .= (A_Index > 1 ? " + " : "") n
+	return reason " Quest"
+}
 ; Persistent, size-capped log of quest scans (settings\quest_scan_log.txt) so misreads can be diagnosed afterwards
 nm_QuestLog(msg){
 	try {
@@ -23555,8 +23711,8 @@ nm_QuestLog(msg){
 ; Quest givers sorted by the user's priority ranks (1 = highest); equal ranks keep the default order
 nm_QuestGiverOrder(){
 	global PolarQuestRank, RileyQuestRank, BlackQuestRank, BuckoQuestRank, BrownQuestRank, HoneyQuestRank
-	names := ["Polar", "Riley", "Black", "Bucko", "Brown", "Honey"]
-	ranks := [PolarQuestRank, RileyQuestRank, BlackQuestRank, BuckoQuestRank, BrownQuestRank, HoneyQuestRank]
+	names := ["Polar", "Riley", "Bucko", "Black", "Brown", "Honey"]
+	ranks := [PolarQuestRank, RileyQuestRank, BuckoQuestRank, BlackQuestRank, BrownQuestRank, HoneyQuestRank]
 	order := []
 	for idx, name in names {
 		rank := IsNumber(ranks[idx]) ? ranks[idx] : idx
@@ -23891,7 +24047,7 @@ nm_QuestBarStatus(barX, barY, allowNeedsSync := 0){
 	totalSamples := 0
 	; Sample a grid over the whole bar instead of one thin line. Objective text covers part of every row, so a
 	; single line through the text read finished bars as "Unknown" whenever the row anchor was a few pixels off.
-	pBMBar := Gdip_BitmapFromScreen(barX "|" barY "|290|40")
+	pBMBar := Gdip_BitmapFromScreen(barX "|" barY "|310|40")
 	if !pBMBar {
 		QuestBarLastSamples := "capture failed"
 		return "Unknown"
@@ -23906,6 +24062,16 @@ nm_QuestBarStatus(barX, barY, allowNeedsSync := 0){
 				brightGreenSamples++
 			else if nm_QuestBarLooksGreen(color)
 				greenSamples++
+		}
+	}
+	; An unfinished bar always has a red stub at its right-hand end, only a few pixels wide when the bar is almost
+	; full (e.g. 163,996,167/167,500,000), which the coarse grid above can step right over. Scan the right end densely.
+	for sampleY in [8, 19, 30] {
+		Loop 55 {
+			if nm_QuestBarLooksRed(Gdip_GetPixel(pBMBar, 200 + (A_Index - 1) * 2, sampleY)) {
+				redSamples++
+				break 2
+			}
 		}
 	}
 	Gdip_DisposeImage(pBMBar)
@@ -24114,6 +24280,13 @@ nm_PolarQuestProg(){
 	offsetY := GetYOffset(hwnd)
 	;search for polar quest
     Qfound := [1, 0, 0]
+	global QuestLogTicks
+	polarTicks := -1
+	; if the title is not on screen but its scroll position is remembered, jump there before the full scan
+	if QuestLogTicks.Has("Polar") {
+		if (nm_imgSearch("polar_bear.png",50,"quest")[1] != 0 && nm_imgSearch("polar_bear2.png",50,"quest")[1] != 0 && nm_imgSearch("polar_bear3.png",50,"quest")[1] != 0)
+			nm_QuestLogJump(QuestLogTicks["Polar"])
+	}
 	Loop 70
 	{
 		Qfound:=nm_imgSearch("polar_bear.png",50,"quest")
@@ -24150,11 +24323,13 @@ nm_PolarQuestProg(){
 				Sleep 50
 			}
 			pBMLog := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
+			polarTicks := 0
 
 			default:
 			GetRobloxClientPos(hwnd)
 			MouseMove windowX+30, windowY+offsetY+200, 5
 			sendinput "{WheelDown}"
+			polarTicks++
 			Sleep 500 ; wait for scroll to finish
 			pBMScreen := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
 			if (Gdip_ImageSearch(pBMScreen, pBMLog, , , , , , 50) = 1) { ; end of quest log
@@ -24164,6 +24339,8 @@ nm_PolarQuestProg(){
 			Gdip_DisposeImage(pBMLog), pBMLog := Gdip_CloneBitmap(pBMScreen), Gdip_DisposeImage(pBMScreen)
 		}
 	}
+	if (Qfound[1] = 0 && polarTicks >= 0)
+		QuestLogTicks["Polar"] := polarTicks
 	Sleep 500
 
 	if (Qfound[1] != 0) {
@@ -24420,6 +24597,25 @@ nm_PolarQuest(turnInOnly := 0){
 		}
 	}
 }
+; Jump straight to a remembered quest-log scroll position (wheel ticks from the top) instead of scanning every step.
+nm_QuestLogJump(ticks){
+	global windowX, windowY
+	hwnd := GetRobloxHWND()
+	offsetY := GetYOffset(hwnd)
+	ActivateRoblox()
+	GetRobloxClientPos(hwnd)
+	MouseMove windowX+30, windowY+offsetY+200, 5
+	Loop 45 {
+		sendinput "{WheelUp}"
+		Sleep 30
+	}
+	Sleep 150
+	Loop ticks {
+		sendinput "{WheelDown}"
+		Sleep 45
+	}
+	Sleep 350
+}
 nm_RileyQuestProg(){
 	global RileyQuestCheck, RileyPetalQuestCheck, RileyPetalQuestBlocked, RileyBee, RileyQuest, RileyStart, HiveBees, FieldName1, LastAntPass, LastRedBoost, RileyLadybugs, RileyScorpions, RileyAll
 	global windowX, windowY, windowWidth, windowHeight
@@ -24444,51 +24640,72 @@ nm_RileyQuestProg(){
 
 	hwnd := GetRobloxHWND()
 	offsetY := GetYOffset(hwnd)
-	; Scroll the quest list from the top, looking for the Riley Bee header with OCR.
+	; Find the Riley Bee header: 1) already on screen, 2) jump to where it was last time, 3) scroll from the top.
 	; The old riley.png/riley2.png images are font-sensitive and must not be required together.
+	global QuestLogTicks
 	ActivateRoblox()
 	GetRobloxClientPos(hwnd)
-	MouseMove windowX+30, windowY+offsetY+200, 5
-	Loop 50 {
-		MouseMove windowX+30, windowY+offsetY+200, 5
-		sendinput "{WheelUp}"
-		Sleep 50
-	}
-	Sleep 300
-	pBMLog := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
 	Qfound := [1, 0, 0]
-	Loop 70 {
+	rileyTicks := -1
+	rileyHeaderMatch := nm_OCRMatchNames(["Riley Bee"], 0, 150, Min(306, windowWidth), Max(8, windowHeight-195), windowX, windowY, 2)
+	if (rileyHeaderMatch)
+		Qfound := [0, rileyHeaderMatch[2], rileyHeaderMatch[3]]
+	else if QuestLogTicks.Has("Riley") {
+		nm_QuestLogJump(QuestLogTicks["Riley"])
 		GetRobloxClientPos(hwnd)
 		rileyHeaderMatch := nm_OCRMatchNames(["Riley Bee"], 0, 150, Min(306, windowWidth), Max(8, windowHeight-195), windowX, windowY, 2)
-		if (rileyHeaderMatch) {
+		if (rileyHeaderMatch)
 			Qfound := [0, rileyHeaderMatch[2], rileyHeaderMatch[3]]
-			break
-		}
-		; Keep the old-font title images as a fallback when OCR cannot read the header.
-		Qfound := nm_imgSearch("riley.png", 50, "quest")
-		if (Qfound[1] != 0)
-			Qfound := nm_imgSearch("riley2.png", 50, "quest")
-		if (Qfound[1] = 0)
-			break
+		else
+			nm_QuestLog("Riley header not at its remembered scroll position; scanning from the top")
+	}
+	if (Qfound[1] != 0) {
 		MouseMove windowX+30, windowY+offsetY+200, 5
-		sendinput "{WheelDown}"
-		Sleep 500
-		pBMScreen := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
-		if (pBMLog && pBMScreen && Gdip_ImageSearch(pBMScreen, pBMLog, , , , , , 50) = 1) {
-			Gdip_DisposeImage(pBMLog), Gdip_DisposeImage(pBMScreen)
-			pBMLog := 0
-			break
+		Loop 50 {
+			MouseMove windowX+30, windowY+offsetY+200, 5
+			sendinput "{WheelUp}"
+			Sleep 50
+		}
+		Sleep 300
+		pBMLog := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
+		Loop 70 {
+			GetRobloxClientPos(hwnd)
+			rileyHeaderMatch := nm_OCRMatchNames(["Riley Bee"], 0, 150, Min(306, windowWidth), Max(8, windowHeight-195), windowX, windowY, 2)
+			if (rileyHeaderMatch) {
+				Qfound := [0, rileyHeaderMatch[2], rileyHeaderMatch[3]]
+				rileyTicks := A_Index - 1
+				break
+			}
+			; Keep the old-font title images as a fallback when OCR cannot read the header.
+			Qfound := nm_imgSearch("riley.png", 50, "quest")
+			if (Qfound[1] != 0)
+				Qfound := nm_imgSearch("riley2.png", 50, "quest")
+			if (Qfound[1] = 0) {
+				rileyTicks := A_Index - 1
+				break
+			}
+			MouseMove windowX+30, windowY+offsetY+200, 5
+			sendinput "{WheelDown}"
+			Sleep 500
+			pBMScreen := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|400")
+			if (pBMLog && pBMScreen && Gdip_ImageSearch(pBMScreen, pBMLog, , , , , , 50) = 1) {
+				Gdip_DisposeImage(pBMLog), Gdip_DisposeImage(pBMScreen)
+				pBMLog := 0
+				break
+			}
+			if (pBMLog)
+				Gdip_DisposeImage(pBMLog)
+			if (pBMScreen) {
+				pBMLog := Gdip_CloneBitmap(pBMScreen)
+				Gdip_DisposeImage(pBMScreen)
+			} else
+				pBMLog := 0
 		}
 		if (pBMLog)
 			Gdip_DisposeImage(pBMLog)
-		if (pBMScreen) {
-			pBMLog := Gdip_CloneBitmap(pBMScreen)
-			Gdip_DisposeImage(pBMScreen)
-		} else
-			pBMLog := 0
+		if (Qfound[1] = 0 && rileyTicks >= 0)
+			QuestLogTicks["Riley"] := rileyTicks
 	}
-	if (pBMLog)
-		Gdip_DisposeImage(pBMLog)
 	Sleep 500
 
 	if (Qfound[1] != 0) {
@@ -24557,6 +24774,7 @@ nm_RileyQuestProg(){
 			return
 		}
 		RileyQuest := rileyQuestName
+		nm_AnnounceQuest("Riley", RileyQuest)
 		nm_OCR_Log("Riley quest title validated: " RileyQuest)
 		if (!RileyPetalQuestCheck && RileyQuest = "Petals") {
 			if (!RileyPetalQuestBlocked) {
@@ -24924,6 +25142,7 @@ nm_BuckoQuestProg(){
 				result := 0
 			if(result = 1) {
 				BuckoQuest:=key
+				nm_AnnounceQuest("Bucko", BuckoQuest)
 				if (!BuckoPetalQuestCheck && BuckoQuest = "Petals") {
 					if (!BuckoPetalQuestBlocked) {
 						BuckoQuestProgress := BuckoQuest "|Petal quest skipped (disabled)"
@@ -25258,6 +25477,7 @@ nm_BlackQuestProg(){
 				result := 0
 			if(result = 1) {
 				BlackQuest:=key
+				nm_AnnounceQuest("Black", BlackQuest)
 				questSteps:=BlackBear[key].Length
 				;make sure full quest is visible
 				loop 5 {
@@ -25608,6 +25828,7 @@ nm_BrownQuestProg(){
 		brownProgress .= newline . action . " " . where . ": " . completeness
 	}
 	brownProgress := (BrownQuest := LTrim(BrownQuest, "-")) . brownProgress
+	nm_AnnounceQuest("Brown", BrownQuest)
 
 	IniWrite brownProgress, "settings\nm_config.ini", "Quests", "BrownQuestProgress"
 	MainGui["BrownQuestProgress"].Text := StrReplace(brownProgress, "|", "`n")
