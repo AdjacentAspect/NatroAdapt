@@ -121,7 +121,7 @@ OnMessage(0x5565, nm_ForceBlueBooster, 255)
 OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
-VersionID := "1.1.2"
+VersionID := "1.1.3"
 ; GitHub repo ("owner/repo") whose releases friends' macros check for updates. Leave empty to disable update checks.
 ; Update checks are also skipped when running from a git checkout (a .git folder), so your own copy never prompts.
 UpdateRepo := "AdjacentAspect/NatroAdapt"
@@ -394,6 +394,7 @@ nm_importConfig()
 		, "ReconnectHour", ""
 		, "ReconnectMin", ""
 		, "PublicFallback", 1
+		, "ReconnectLaunchLock", 1
 		, "GuiX", ""
 		, "GuiY", ""
 		, "GuiTransparency", 0
@@ -837,6 +838,7 @@ config["Status"] := Map("StatusLogReverse", 0
 		, "RileyQuestCheck", 0
 		, "RileyQuestGatherInterruptCheck", 1
 		, "RileyPetalQuestCheck", 1
+		, "RileyRageSnailCheck", 0
 		, "RileyQuestProgress", "Unknown"
 		, "PolarQuestRank", 1
 		, "RileyQuestRank", 2
@@ -901,6 +903,7 @@ config["Status"] := Map("StatusLogReverse", 0
 		, "PlanterManualCycle2", 1
 		, "PlanterManualCycle3", 1
 		, "PlanterMode", 0
+		, "PlanterProgressScan", 1
 		, "nPreset", "Blue"
 		, "MaxAllowedPlanters", 3
 		, "n1priority", "Comforting"
@@ -1764,7 +1767,7 @@ nm_importFieldDefaults()
 		, "invertFB", 0
 		, "invertLR", 1)
 
-	FieldDefault["Stump"] := Map("pattern", "Stationary"
+	FieldDefault["Stump"] := Map("pattern", "StumpSnail"
 		, "size", "S"
 		, "width", 1
 		, "camera", "None"
@@ -2885,7 +2888,7 @@ TabCtrl.UseTab("Status")
 MainGui.SetFont("w700")
 MainGui.Add("GroupBox", "x5 y23 w240 h210", "Status Log")
 MainGui.Add("GroupBox", "x250 y23 w245 h160", "Stats")
-MainGui.Add("GroupBox", "x250 y185 w245 h48", "Discord Integration")
+MainGui.Add("GroupBox", "x250 y185 w245 h48", "Discord / Reports")
 MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 
 MainGui.Add("CheckBox", "x85 y23 Disabled vStatusLogReverse Checked" StatusLogReverse, "Reverse Order").OnEvent("Click", nm_StatusLogReverseCheck)
@@ -2899,7 +2902,8 @@ MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 MainGui.Add("Text", "x255 y55 w119 h120 -Wrap vTotalStats")
 MainGui.Add("Text", "x375 y55 w119 h120 -Wrap vSessionStats")
 MainGui.Add("Button", "x290 y39 w50 h15 vResetTotalStats Disabled", "Reset").OnEvent("Click", nm_ResetTotalStats)
-MainGui.Add("Button", "x265 y202 w215 h24 vWebhookGUI Disabled", "Change Discord Settings").OnEvent("Click", nm_WebhookGUI)
+MainGui.Add("Button", "x258 y202 w113 h24 vWebhookGUI Disabled", "Discord Settings").OnEvent("Click", nm_WebhookGUI)
+MainGui.Add("Button", "x376 y202 w113 h24 vHourlyGalleryButton", "Hourly Gallery").OnEvent("Click", nm_HourlyGallery)
 nm_setStats()
 SetLoadingProgress(28)
 
@@ -3007,6 +3011,7 @@ MainGui.Add("Button", "x480 y131 w12 h16 vCBRight Disabled", ">").OnEvent("Click
 MainGui.Add("Text", "x370 y147 w110 +BackgroundTrans", "\____\___")
 (GuiCtrl := MainGui.Add("Edit", "x422 y150 w30 h18 number Limit3 vConvertMins Disabled", ValidateInt(&ConvertMins, 30))).Section := "Settings", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("Text", "x456 y152", "Mins")
+(GuiCtrl := MainGui.Add("CheckBox", "x345 y190 w148 h15 vReconnectLaunchLock Disabled Checked" ReconnectLaunchLock, "Reconnect: 1 at a time")).Section := "Settings", GuiCtrl.OnEvent("Click", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "x345 y171 vDisableToolUse Disabled Checked" DisableToolUse, "Disable Tool Use")).Section := "Settings", GuiCtrl.OnEvent("Click", nm_saveConfig)
 
 ;update settings
@@ -3417,7 +3422,8 @@ MainGui.Add("Text", "x464 y130 w28 h14 0x201 +Center")
 (GuiCtrl := MainGui.Add("UpDown", "Range1-6 vRileyQuestRank Disabled", RileyQuestRank)).Section := "Quests", GuiCtrl.OnEvent("Change", nm_saveConfig)
 MainGui.Add("CheckBox", "x340 y145 vRileyQuestGatherInterruptCheck Disabled Checked" RileyQuestGatherInterruptCheck, "Allow Gather Interrupt").OnEvent("Click", nm_RileyQuestCheck)
 MainGui.Add("CheckBox", "x340 y159 w150 vRileyPetalQuestCheck Disabled Checked" RileyPetalQuestCheck, "Allow Petal Quests").OnEvent("Click", nm_RileyPetalQuestCheck)
-MainGui.Add("Text", "x333 y176 w158 h60 vRileyQuestProgress", StrReplace(RileyQuestProgress, "|", "`n"))
+(GuiCtrl := MainGui.Add("CheckBox", "x340 y173 w150 vRileyRageSnailCheck Disabled Checked" RileyRageSnailCheck, "Rampage: Stump Snail")).Section := "Quests", GuiCtrl.OnEvent("Click", nm_saveConfig)
+MainGui.Add("Text", "x333 y189 w158 h47 vRileyQuestProgress", StrReplace(RileyQuestProgress, "|", "`n"))
 
 MainGui.SetFont("w700")
 MainGui.SetFont("s8 cDefault Norm", "Tahoma")
@@ -3538,9 +3544,10 @@ MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 (GuiCtrl := MainGui.Add("CheckBox", "xp y164 vCoconutFieldCheck Disabled Checked" CoconutFieldCheck hidden, "Coconut (REF)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "xp y178 vPepperFieldCheck Disabled Checked" PepperFieldCheck hidden, "Pepper (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 
-MainGui.Add("Text", "x354 y196 w144 h36 0x7 vTextBox1" hidden)
-(GuiCtrl := MainGui.Add("CheckBox", "x358 y200 w138 h13 vConvertFullBagHarvest Disabled Checked" ConvertFullBagHarvest hidden, "Convert Full Bag Harvest")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "x358 y216 w138 h13 vGatherPlanterLoot Disabled Checked" GatherPlanterLoot hidden, "Gather Planter Loot")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+MainGui.Add("Text", "x354 y192 w144 h48 0x7 vTextBox1" hidden)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y196 w138 h13 vConvertFullBagHarvest Disabled Checked" ConvertFullBagHarvest hidden, "Convert Full Bag Harvest")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y209 w138 h13 vGatherPlanterLoot Disabled Checked" GatherPlanterLoot hidden, "Gather Planter Loot")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y222 w138 h13 vPlanterProgressScan Disabled Checked" PlanterProgressScan hidden, "Scan Planter Progress")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 SetLoadingProgress(38)
 
 ;Manual Planters
@@ -4236,6 +4243,7 @@ nm_TabQuestsLock(){
 	MainGui["RileyQuestCheck"].Enabled := 0
 	MainGui["RileyQuestGatherInterruptCheck"].Enabled := 0
 	MainGui["RileyPetalQuestCheck"].Enabled := 0
+	MainGui["RileyRageSnailCheck"].Enabled := 0
 	MainGui["HoneyQuestCheck"].Enabled := 0
 	MainGui["BlackQuestCheck"].Enabled := 0
 	MainGui["BrownQuestCheck"].Enabled := 0
@@ -4261,6 +4269,7 @@ nm_TabQuestsUnLock(){
 	MainGui["RileyQuestCheck"].Enabled := 1
 	MainGui["RileyQuestGatherInterruptCheck"].Enabled := 1
 	MainGui["RileyPetalQuestCheck"].Enabled := 1
+	MainGui["RileyRageSnailCheck"].Enabled := 1
 	MainGui["HoneyQuestCheck"].Enabled := 1
 	MainGui["BlackQuestCheck"].Enabled := 1
 	MainGui["BrownQuestCheck"].Enabled := 1
@@ -4298,6 +4307,7 @@ nm_TabPlantersLock(){
 	MainGui["gatherFieldSipping"].Enabled := 0
 	MainGui["ConvertFullBagHarvest"].Enabled := 0
 	MainGui["GatherPlanterLoot"].Enabled := 0
+	MainGui["PlanterProgressScan"].Enabled := 0
 	MainGui["HarvestInterval"].Enabled := 0
 	MainGui["PlasticPlanterCheck"].Enabled := 0
 	MainGui["CandyPlanterCheck"].Enabled := 0
@@ -4370,6 +4380,7 @@ nm_TabPlantersUnLock(){
 	MainGui["gatherFieldSipping"].Enabled := 1
 	MainGui["ConvertFullBagHarvest"].Enabled := 1
 	MainGui["GatherPlanterLoot"].Enabled := 1
+	MainGui["PlanterProgressScan"].Enabled := 1
 	MainGui["HarvestInterval"].Enabled := 1
 	MainGui["PlasticPlanterCheck"].Enabled := 1
 	MainGui["CandyPlanterCheck"].Enabled := 1
@@ -4450,6 +4461,7 @@ nm_TabSettingsLock(){
 	MainGui["HiveBeesHelp"].Enabled := 0
 	MainGui["PrivServer"].Enabled := 0
 	MainGui["PublicFallback"].Enabled := 0
+	MainGui["ReconnectLaunchLock"].Enabled := 0
 	MainGui["ResetFieldDefaultsButton"].Enabled := 0
 	MainGui["ResetAllButton"].Enabled := 0
 	MainGui["TestReconnectButton"].Enabled := 0
@@ -4494,6 +4506,7 @@ nm_TabSettingsUnLock(){
 	MainGui["HiveBeesHelp"].Enabled := 1
 	MainGui["PrivServer"].Enabled := 1
 	MainGui["PublicFallback"].Enabled := 1
+	MainGui["ReconnectLaunchLock"].Enabled := 1
 	MainGui["ResetFieldDefaultsButton"].Enabled := 1
 	MainGui["ResetAllButton"].Enabled := 1
 	MainGui["TestReconnectButton"].Enabled := 1
@@ -6501,7 +6514,7 @@ ba_planterSwitch(*){
 		,"PlasticPlanterCheck","CandyPlanterCheck","BlueClayPlanterCheck","RedClayPlanterCheck","TackyPlanterCheck","PesticidePlanterCheck"
 		,"HeatTreatedPlanterCheck","HydroponicPlanterCheck","PetalPlanterCheck","PlanterOfPlentyCheck","PaperPlanterCheck","TicketPlanterCheck"
 		,"TextHarvest","HarvestFullGrown","gotoPlanterField","gatherFieldSipping","TextHours","TextMax","MaxAllowedPlanters","MaxAllowedPlantersText"
-		,"TextAllowedPlanters","TextAllowedFields","TimersButton","AutomaticHarvestInterval","ConvertFullBagHarvest","GatherPlanterLoot","TextBox1"
+		,"TextAllowedPlanters","TextAllowedFields","TimersButton","AutomaticHarvestInterval","ConvertFullBagHarvest","GatherPlanterLoot","PlanterProgressScan","TextBox1"
 		,"NPLeft","NPRight","NP1Left","NP1Right","NP2Left","NP2Right","NP3Left","NP3Right","NP4Left","NP4Right","NP5Left","NP5Right"]
 	, ManualPlantersControls := ["MHeader1Text","MHeader2Text","MHeader3Text"
 		,"MSlot1PlanterText","MSlot1FieldText","MSlot1SettingsText","MSlot1SeparatorLine"
@@ -7341,6 +7354,24 @@ nm_ResetSessionStats(*){
 	IniWrite SessionBlueFlower:=0, "settings\nm_config.ini", "Status", "SessionBlueFlower"
 	IniWrite SessionBamboo:=0, "settings\nm_config.ini", "Status", "SessionBamboo"
 	nm_setStats()
+}
+; opens the local hourly report gallery (every hourly report is saved to settings\hourly_reports by StatMonitor)
+nm_HourlyGallery(*){
+	dir := A_WorkingDir "\settings\hourly_reports"
+	try DirCreate(dir)
+	; always use the newest copy of the page
+	try FileCopy(A_WorkingDir "\Assets\hourly_gallery.html", dir "\gallery.html", 1)
+	if !FileExist(dir "\gallery.html")
+	{
+		MsgBox "The gallery page could not be found.`n`nIt should be at:`n" A_WorkingDir "\Assets\hourly_gallery.html", "Hourly Gallery", 0x40010
+		return
+	}
+	; an empty index lets the page open cleanly before the first report has been saved
+	if !FileExist(dir "\index.js")
+		try FileAppend("", dir "\index.js", "UTF-8-RAW")
+	try Run('"' dir '\gallery.html"')
+	catch
+		MsgBox "Could not open the gallery in your browser.`n`nOpen this file yourself:`n" dir "\gallery.html", "Hourly Gallery", 0x40010
 }
 nm_WebhookGUI(*){
 	global
@@ -9995,7 +10026,7 @@ nm_createPresetFiles(presetName, targetDir := ".\settings\presets", *) {
 		"LastBlackQuest", "LastBrownQuest", "PolarQuestCheck",
 		"PolarQuestGatherInterruptCheck", "PolarBloomQuestCheck", "PolarQuestProgress", "QuestBoostCheck",
 		"QuestGatherMins", "QuestGatherReturnBy", "RileyQuestCheck",
-		"RileyQuestGatherInterruptCheck", "RileyPetalQuestCheck", "RileyQuestProgress",
+		"RileyQuestGatherInterruptCheck", "RileyPetalQuestCheck", "RileyRageSnailCheck", "RileyQuestProgress",
 		"PolarQuestRank", "RileyQuestRank", "BlackQuestRank", "BuckoQuestRank", "BrownQuestRank", "HoneyQuestRank"
 	]
 	, SettingsSettings := [
@@ -10007,7 +10038,7 @@ nm_createPresetFiles(presetName, targetDir := ".\settings\presets", *) {
 		"HiveBees", "HiveSlot", "IgnoreUpdateVersion",
 		"KeyDelay", "LastConvertBalloon", "MoveMethod",
 		"MoveSpeedNum", "MultiReset", "NewWalk",
-		"PublicFallback", "ReconnectHour", "ReconnectInterval",
+		"PublicFallback", "ReconnectLaunchLock", "ReconnectHour", "ReconnectInterval",
 		"ReconnectMessage", "ReconnectMethod", "ReconnectMin",
 		"ShowOnPause", "SprinklerType", "PriorityListNumeric"
 	]
@@ -14101,7 +14132,8 @@ nm_BugrunInterrupt() {
 	global BugrunInterruptCheck
 	now := nowUnix()
 	multiplier := 1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01
-	return ((((BugrunInterruptCheck && BugrunLadybugsCheck)
+	return ((RileyQuestCheck && RileyQuestGatherInterruptCheck && RileyRageSnail && (now-RileyRageSnailLast)>120)
+		|| (((BugrunInterruptCheck && BugrunLadybugsCheck)
 			|| (nm_PolarQuestEnabled() && PolarQuestGatherInterruptCheck && QuestLadybugs)
 			|| (RileyQuestCheck && RileyQuestGatherInterruptCheck && (RileyLadybugs || RileyAll)))
 			&& ((now-LastBugrunLadybugs)>floor(330*multiplier)))
@@ -14458,7 +14490,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1, Force := 0, OnlyIndex := 0)
 	Loop 3
 	{
 		i := A_Index
-		if ((PlanterField%i% = FieldName) && (OnlyIndex = 0 || i = OnlyIndex) && (Force || (((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full")))))
+		if ((PlanterField%i% = FieldName) && (OnlyIndex = 0 || i = OnlyIndex) && (Force || (PlanterProgressScan && (((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full"))))))
 		{
 			field := StrReplace(FieldName, " ")
 			PlanterGrowTime := 0
@@ -14535,64 +14567,131 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1, Force := 0, OnlyIndex := 0)
 
 	return Updated
 }
-nm_HandleGrowingPlanterPrompt(PlanterIndex, MPlanterName, MFieldName) {
-	Global
-	Local dialogX, dialogY, pBMScreen, foundNo, foundYes, noX, noY, noColor, yesColor, panelColor, messageColor, redButton, greenButton, bluePanel, innerBlue, pos
-
-	Loop 2 {
-		foundNo := 0
-		foundYes := 0
-		GetRobloxClientPos()
-		dialogX := windowX+windowWidth//2-250
-		dialogY := windowY+windowHeight//2-120
-		pBMScreen := Gdip_BitmapFromScreen(dialogX "|" dialogY "|500|240")
-		if !pBMScreen {
-			Sleep 100
-			continue
-		}
-		foundNo := (Gdip_ImageSearch(pBMScreen, bitmaps["no"], &pos, , , , , 15, , 3) = 1)
-		if foundNo {
-			MouseMove dialogX+SubStr(pos, 1, InStr(pos, ",")-1), dialogY+SubStr(pos, InStr(pos, ",")+1)
-			Sleep 100
-			Click
-		} else {
-			foundYes := (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 15, , 3) = 1)
-			noX := windowX+windowWidth//2+145
-			noY := windowY+windowHeight//2+49
-			if !foundYes {
-				noColor := PixelGetColor(noX, noY, "RGB")
-				yesColor := PixelGetColor(windowX+windowWidth//2-145, noY, "RGB")
-				panelColor := PixelGetColor(windowX+windowWidth//2-210, windowY+windowHeight//2, "RGB")
-				messageColor := PixelGetColor(windowX+windowWidth//2+185, windowY+windowHeight//2-60, "RGB")
-				redButton := (((noColor >> 16) & 0xFF) >= 165) && (((noColor >> 8) & 0xFF) <= 90) && ((noColor & 0xFF) <= 90)
-				greenButton := (((yesColor >> 16) & 0xFF) <= 110) && (((yesColor >> 8) & 0xFF) >= 90) && ((yesColor & 0xFF) <= 140)
-				bluePanel := (((panelColor >> 16) & 0xFF) <= 130) && (((panelColor >> 8) & 0xFF) >= 80) && ((panelColor & 0xFF) >= 150)
-				innerBlue := (((messageColor >> 16) & 0xFF) <= 100) && (((messageColor >> 8) & 0xFF) <= 150) && ((messageColor & 0xFF) >= 110)
-				foundYes := (redButton || greenButton) && bluePanel && innerBlue
-			}
-			if foundYes {
-				; Dialog confirmed: use the fixed center location of the red No button.
-				MouseMove noX, noY
-				Sleep 100
-				Click
-			}
-		}
-		Gdip_DisposeImage(pBMScreen)
-		if (foundNo || foundYes) {
-			Sleep 300
-			if PlanterHarvestNow%PlanterIndex% {
-				PlanterHarvestNow%PlanterIndex% := 0
-				IniWrite PlanterHarvestNow%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" PlanterIndex
-			}
-			if !nm_PlanterTimeUpdate(MFieldName, 1, 1, PlanterIndex) {
-				PlanterHarvestTime%PlanterIndex% := nowUnix() + 600
-				IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
-				nm_setStatus("Waiting", MPlanterName " (" MFieldName ") - growth unreadable; retrying in 10 minutes")
-			}
-			return 1
+; Looks for the "Harvest the Planter before it's done growing?" prompt by colour (green Yes + red No button side by side on a blue panel)
+; and returns 1 with the centre of the red No button in noX/noY, or 0 if the prompt isn't on screen.
+nm_FindGrowingPlanterPrompt(&noX, &noY) {
+	global windowX, windowY, windowWidth, windowHeight
+	noX := noY := 0
+	GetRobloxClientPos()
+	if (windowWidth < 300 || windowHeight < 300)
+		return 0
+	W := windowWidth, H := windowHeight
+	rx := W*20//100, ry := H*25//100, rw := W*60//100, rh := H*55//100
+	if !(pBM := Gdip_BitmapFromScreen(windowX+rx "|" windowY+ry "|" rw "|" rh))
+		return 0
+	if Gdip_LockBits(pBM, 0, 0, rw, rh, &stride, &scan, &bd) {
+		Gdip_DisposeImage(pBM)
+		return 0
+	}
+	step := 3, cols := rw//step, rows := rh//step
+	mask := Buffer(cols*rows, 0), seen := Buffer(cols*rows, 0)
+	Loop rows {
+		cy := A_Index - 1, py := cy*step
+		Loop cols {
+			cx := A_Index - 1
+			p := NumGet(scan, cx*step*4 + py*stride, "UInt")
+			r := (p >> 16) & 255, g := (p >> 8) & 255, b := p & 255
+			if (r >= 160 && g <= 95 && b <= 95)
+				NumPut("UChar", 1, mask, cy*cols + cx)
+			else if (g >= 100 && r <= 100 && b <= 120 && g - r >= 45)
+				NumPut("UChar", 2, mask, cy*cols + cx)
 		}
 	}
-	return 0
+	; group the red / green samples into blobs and keep the ones shaped like a prompt button
+	buttons := []
+	Loop rows {
+		cy := A_Index - 1
+		Loop cols {
+			cx := A_Index - 1, i := cy*cols + cx, m := NumGet(mask, i, "UChar")
+			if (!m || NumGet(seen, i, "UChar"))
+				continue
+			stack := [i], n := 0, x0 := x1 := cx, y0 := y1 := cy
+			NumPut("UChar", 1, seen, i)
+			while stack.Length {
+				j := stack.Pop(), jx := Mod(j, cols), jy := j // cols, n++
+				if (jx < x0)
+					x0 := jx
+				if (jx > x1)
+					x1 := jx
+				if (jy < y0)
+					y0 := jy
+				if (jy > y1)
+					y1 := jy
+				Loop 3 {
+					ny := jy + A_Index - 2
+					if (ny < 0 || ny >= rows)
+						continue
+					Loop 3 {
+						nx := jx + A_Index - 2
+						if (nx < 0 || nx >= cols)
+							continue
+						k := ny*cols + nx
+						if (NumGet(mask, k, "UChar") = m && !NumGet(seen, k, "UChar")) {
+							NumPut("UChar", 1, seen, k)
+							stack.Push(k)
+						}
+					}
+				}
+			}
+			bw := (x1 - x0 + 1)*step, bh := (y1 - y0 + 1)*step
+			if (bw >= 0.10*H && bw <= 0.50*H && bh >= 0.035*H && bh <= 0.16*H && n/((x1 - x0 + 1)*(y1 - y0 + 1)) >= 0.40)
+				buttons.Push(Map("m", m, "cx", (x0 + x1)/2*step + step//2, "cy", (y0 + y1)/2*step + step//2, "w", bw, "top", y0*step))
+		}
+	}
+	found := 0
+	for red in buttons {
+		if (red["m"] != 1)
+			continue
+		for green in buttons {
+			if (green["m"] != 2 || Abs(red["cy"] - green["cy"]) > 0.02*H || green["cx"] >= red["cx"] || red["w"]/green["w"] < 0.7 || red["w"]/green["w"] > 1.4)
+				continue
+			gap := (red["cx"] - red["w"]/2) - (green["cx"] + green["w"]/2)
+			if (gap < 0.01*H || gap > 0.20*H)
+				continue
+			; the panel behind the buttons must be blue
+			sx := Integer((red["cx"] + green["cx"])/2), sy := Max(0, Integer(red["top"] - 0.03*H))
+			p := NumGet(scan, sx*4 + sy*stride, "UInt")
+			r := (p >> 16) & 255, b := p & 255
+			if (b >= 130 && b > r + 50) {
+				noX := windowX + rx + red["cx"], noY := windowY + ry + red["cy"]
+				found := 1
+				break 2
+			}
+		}
+	}
+	Gdip_UnlockBits(pBM, &bd)
+	Gdip_DisposeImage(pBM)
+	return found
+}
+; Clicks "No" on the early-harvest prompt (centre of the red button, rechecking until it is gone).
+; Returns 0 = no prompt was showing, 1 = prompt found and dismissed, -1 = prompt found but it would not go away.
+nm_DeclineGrowingPlanter() {
+	Loop 4 {
+		if !nm_FindGrowingPlanterPrompt(&noX, &noY)
+			return (A_Index = 1) ? 0 : 1
+		ActivateRoblox()
+		MouseMove Round(noX), Round(noY)
+		Sleep 150
+		Click
+		Sleep 500
+	}
+	return nm_FindGrowingPlanterPrompt(&noX, &noY) ? -1 : 1
+}
+nm_HandleGrowingPlanterPrompt(PlanterIndex, MPlanterName, MFieldName) {
+	Global
+	if !nm_DeclineGrowingPlanter()
+		return 0
+	Sleep 300
+	if PlanterHarvestNow%PlanterIndex% {
+		PlanterHarvestNow%PlanterIndex% := 0
+		IniWrite PlanterHarvestNow%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" PlanterIndex
+	}
+	if !nm_PlanterTimeUpdate(MFieldName, 1, 1, PlanterIndex) {
+		PlanterHarvestTime%PlanterIndex% := nowUnix() + 600
+		IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
+		nm_setStatus("Waiting", MPlanterName " (" MFieldName ") - growth unreadable; retrying in 10 minutes")
+	}
+	return 1
 }
 ;syspalk if you're reading this hi
 ;(+) Keep this in for the final
@@ -19977,7 +20076,7 @@ nm_Bugrun(){
 						{
 							if (currentWalk.name != "snail")
 							{
-								nm_createWalk(movement, "snail") ; create cycled walk script for this snail session
+								nm_createSnailWalk(movement) ; create cycled walk script for this snail session (follows the Stump gather pattern)
 							}
 							else
 							{
@@ -22456,6 +22555,109 @@ nm_Move(MoveTime, MoveKey1, MoveKey2:="None"){
 		Send "{" MoveKey2 " up}"
 	SetKeyDelay PrevKeyDelay
 }
+; Is this window's process elevated? 1 = yes, 0 = no, -1 = can't tell (being denied access is itself a sign of a higher privilege level)
+nm_RobloxElevated(hwnd){
+	try {
+		pid := WinGetPID("ahk_id " hwnd)
+		hProc := DllCall("OpenProcess", "UInt", 0x1000, "Int", 0, "UInt", pid, "Ptr")
+		if !hProc
+			return -1
+		hTok := 0
+		ok := DllCall("advapi32\OpenProcessToken", "Ptr", hProc, "UInt", 8, "Ptr*", &hTok)
+		DllCall("CloseHandle", "Ptr", hProc)
+		if !ok
+			return -1
+		elev := 0, retLen := 0
+		ok := DllCall("advapi32\GetTokenInformation", "Ptr", hTok, "Int", 20, "UInt*", &elev, "UInt", 4, "UInt*", &retLen)
+		DllCall("CloseHandle", "Ptr", hTok)
+		return ok ? elev : -1
+	}
+	return -1
+}
+
+; Shared flag: an account that keeps failing to launch Roblox (usually because another account's running Roblox blocks the update)
+; raises it. While it is up, the other accounts close their own Roblox and wait, so the stuck account can update and join first.
+; Flag file is in C:\Users\Public; one not refreshed for 8 minutes is treated as abandoned.
+nm_RobloxUpdateFlag(action){
+	static owned := 0
+	flagFile := "C:\Users\Public\NatroRobloxUpdateNeeded.flag"
+	switch action {
+		case "set":
+			if (owned || !(FileExist(flagFile) && (DateDiff(A_Now, FileGetTime(flagFile, "M"), "Seconds") < 480)))
+			{
+				try FileDelete(flagFile)
+				try FileAppend(A_ScriptFullPath, flagFile)
+				owned := FileExist(flagFile) ? 1 : 0
+			}
+		case "refresh":
+			if owned
+				try FileSetTime(A_Now, flagFile, "M")
+		case "clear":
+			if owned
+				try FileDelete(flagFile)
+			owned := 0
+		case "other":
+			; is a flag raised by a different account?
+			if (owned || !FileExist(flagFile))
+				return 0
+			try {
+				if (DateDiff(A_Now, FileGetTime(flagFile, "M"), "Seconds") < 480)
+					return 1
+				FileDelete(flagFile)
+			}
+			return 0
+	}
+	return 0
+}
+
+
+; Lock shared by every Natro copy / Windows user on this PC: only one account launches (and updates) Roblox at a time.
+; Fixes accounts getting stuck on "No Roblox Found" after a Roblox update when they all start the updater together.
+; Uses a file in C:\Users\Public (writable by every user); a lock older than 6 minutes is treated as abandoned.
+nm_RobloxLaunchLock(action){
+	global ReconnectLaunchLock, MacroState
+	static held := 0
+	lockFile := "C:\Users\Public\NatroRobloxLaunch.lock"
+	if (action = "release")
+	{
+		if held
+			try FileDelete(lockFile)
+		held := 0
+		return 1
+	}
+	if (!ReconnectLaunchLock || held)
+		return 1
+	waitStart := nowUnix(), nextMsg := 0
+	Loop
+	{
+		try {
+			if (FileExist(lockFile) && (DateDiff(A_Now, FileGetTime(lockFile, "M"), "Seconds") > 360))
+				FileDelete(lockFile)
+		}
+		; CREATE_NEW fails if the file already exists, so only one account can win
+		; while another account is stuck updating, only that account may launch
+		hFile := nm_RobloxUpdateFlag("other") ? -1 : DllCall("CreateFileW", "WStr", lockFile, "UInt", 0x40000000, "UInt", 7, "Ptr", 0, "UInt", 1, "UInt", 0x80, "Ptr", 0, "Ptr")
+		if (hFile != -1)
+		{
+			DllCall("CloseHandle", "Ptr", hFile)
+			held := 1
+			return 1
+		}
+		if !FileExist("C:\Users\Public")
+			return 1 ; shared folder unavailable: don't block the reconnect
+		waited := nowUnix() - waitStart
+		if (waited > 480) ; never wait forever
+			return 1
+		if (MacroState = 0)
+			return 0
+		if (waited >= nextMsg)
+		{
+			nextMsg := waited + 20
+			nm_setStatus("Waiting", "Another account is launching Roblox`nWaited " waited " seconds")
+		}
+		Sleep 1000
+	}
+}
 CloseRoblox()
 {
 	; if roblox exists, activate it and send Esc+L+Enter
@@ -22475,8 +22677,10 @@ CloseRoblox()
 		try WinClose "Roblox"
 		Sleep 4500 ;Delay to prevent Roblox Error Code 264
 	}
-	; kill any remnant processes
-	for p in ComObjGet("winmgmts:").ExecQuery("SELECT * FROM Win32_Process WHERE Name LIKE '%Roblox%' OR CommandLine LIKE '%ROBLOXCORPORATION%'")
+	; kill any remnant processes (only in this Windows session, so other accounts' Roblox windows and updaters are left alone)
+	sessionId := 0
+	DllCall("ProcessIdToSessionId", "UInt", DllCall("GetCurrentProcessId"), "UInt*", &sessionId)
+	for p in ComObjGet("winmgmts:").ExecQuery("SELECT * FROM Win32_Process WHERE (Name LIKE '%Roblox%' OR CommandLine LIKE '%ROBLOXCORPORATION%') AND SessionId = " sessionId)
 		ProcessClose p.ProcessID
 }
 DisconnectCheck(testCheck := 0)
@@ -22486,6 +22690,14 @@ DisconnectCheck(testCheck := 0)
 		, MacroState, ReconnectDelay
 		, FallbackServer1, FallbackServer2, FallbackServer3, beesmasActive
 	static ServerLabels := Map(0,"Public Server", 1,"Private Server", 2,"Fallback Server 1", 3,"Fallback Server 2", 4,"Fallback Server 3")
+
+	; another account is stuck updating Roblox: close our own Roblox (this Windows session only) so it can finish, then wait our turn
+	if (!testCheck && ReconnectLaunchLock && nm_RobloxUpdateFlag("other") && GetRobloxHWND())
+	{
+		nm_setStatus("Warning", "Another account needs Roblox to update`nClosing Roblox until it has joined")
+		CloseRoblox()
+	}
+
 
 	; return if not disconnected or crashed
 	ActivateRoblox()
@@ -22557,6 +22769,14 @@ DisconnectCheck(testCheck := 0)
 			if usingBrowser
 				CloseBrowserTabs()
 			usingBrowser := false
+			;wait for our turn: only one account launches (and updates) Roblox at a time
+			nm_RobloxUpdateFlag("refresh")
+			nm_RobloxLaunchLock("release")
+			if !nm_RobloxLaunchLock("acquire")
+			{
+				nm_RobloxUpdateFlag("clear")
+				return 0
+			}
 			;START
 			switch (ReconnectMethod = "Browser") ? 0 : Mod(i, 5) {
 				case 1,2:
@@ -22591,14 +22811,24 @@ DisconnectCheck(testCheck := 0)
 				if GetRobloxHWND() {
 					ActivateRoblox()
 					nm_setStatus("Detected", "Roblox Open")
+					nm_RobloxUpdateFlag("clear")
 					break
+				}
+				; no Roblox window after 45 s: most likely another account's running Roblox is blocking the update, so ask the others to close theirs
+				if (A_Index = 45 && ReconnectLaunchLock) {
+					nm_setStatus("Warning", "No Roblox window yet`nAsking other accounts to close Roblox")
+					nm_RobloxUpdateFlag("set")
 				}
 				if (A_Index = 240) {
 					nm_setStatus("Error", "No Roblox Found`nRetry: " i)
+					if ReconnectLaunchLock ; stuck: ask the other accounts to step aside
+						nm_RobloxUpdateFlag("set")
 					break 2
 				}
 				Sleep 1000 ; timeout 4 mins, wait for any Roblox update to finish
 			}
+			;Roblox is open (any update has finished): let the next account launch
+			nm_RobloxLaunchLock("release")
 			;STAGE 2 - wait for loading screen (or loaded game)
 			Loop 180 {
 				ActivateRoblox()
@@ -22658,6 +22888,8 @@ DisconnectCheck(testCheck := 0)
 			}
 		}
 
+		nm_RobloxLaunchLock("release")
+		nm_RobloxUpdateFlag("clear")
 		;Successful Reconnect
 		if (success = 1)
 		{
@@ -23730,6 +23962,40 @@ nm_QuestGiverOrder(){
 		result.Push(item["name"])
 	return result
 }
+; True when the Roblox game itself is loaded (the in-game HUD "science" icon is visible), not just a Roblox window.
+; Quest scans are skipped until then; if it never shows up, Roblox is restarted so the reconnect logic takes over.
+nm_InGameCheck(){
+	global windowX, windowY, windowWidth, windowHeight, bitmaps
+	static fails := 0, firstFail := 0
+	if !(hwnd := GetRobloxHWND()) {
+		; no Roblox window at all: reconnect now (the quest scan would otherwise block the main loop before it ever reaches the disconnect check)
+		DisconnectCheck()
+		if !(hwnd := GetRobloxHWND())
+			return 0
+	}
+	ActivateRoblox()
+	GetRobloxClientPos(hwnd)
+	Loop 2 {
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+30 "|" windowWidth "|" windowHeight-30)
+		found := Gdip_ImageSearch(pBMScreen, bitmaps["science"], , , , , 150, 2)
+		Gdip_DisposeImage(pBMScreen)
+		if (found = 1) {
+			fails := 0
+			return 1
+		}
+		Sleep 500
+	}
+	if (fails = 0 || (A_TickCount - firstFail > 600000))
+		fails := 0, firstFail := A_TickCount
+	fails++
+	nm_setStatus("Waiting", "Not in game yet`nSkipping quest scan (check " fails ")")
+	if (fails >= 4 && (A_TickCount - firstFail) >= 30000) {
+		fails := 0
+		nm_setStatus("Detected", "Not in game`nRestarting Roblox")
+		CloseRoblox()
+	}
+	return 0
+}
 nm_QuestRotate(){
 	global QuestGatherField, QuestGatherFieldSlot, QuestGatherBlocked, QuestRedAnyField, QuestAnt, QuestRedBoost, QuestFeed, RileyLadybugs, RileyScorpions, RileyAll, RotateQuest, BlackQuestCheck, BlackQuestComplete, LastBlackQuest, BrownQuestCheck, BuckoQuestCheck, BuckoQuestComplete, HoneyQuestCheck, RileyQuestCheck, RileyQuestScanValid, PolarQuestScanValid, PolarQuestComplete, SessionQuestsComplete
 	global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
@@ -23738,6 +24004,11 @@ nm_QuestRotate(){
 
 	if ((BlackQuestCheck=0) && (BrownQuestCheck=0) && (BuckoQuestCheck=0) && (RileyQuestCheck=0) && (HoneyQuestCheck=0) && !nm_PolarQuestEnabled())
 		return
+	; never scan the quest log unless the game is actually loaded
+	if !nm_InGameCheck() {
+		QuestGatherBlocked := 1
+		return
+	}
 	if (nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt() || nm_MondoPlanterIgnore()) {
 		if ((nm_PolarQuestEnabled() && !PolarQuestScanValid && QuestGatherField = "None")
 			|| (RileyQuestCheck && !RileyQuestScanValid && QuestGatherField = "None"))
@@ -24065,10 +24336,12 @@ nm_QuestBarStatus(barX, barY, allowNeedsSync := 0){
 		}
 	}
 	; An unfinished bar always has a red stub at its right-hand end, only a few pixels wide when the bar is almost
-	; full (e.g. 163,996,167/167,500,000), which the coarse grid above can step right over. Scan the right end densely.
+	; full (e.g. 163,996,167/167,500,000), which the coarse grid above can step right over. Scan the right end densely,
+	; but stop at x=282: the bar ends around x=281 here and anything further right is the panel edge or the game world
+	; showing through, whose red objects were being mistaken for an unfinished bar.
 	for sampleY in [8, 19, 30] {
-		Loop 55 {
-			if nm_QuestBarLooksRed(Gdip_GetPixel(pBMBar, 200 + (A_Index - 1) * 2, sampleY)) {
+		Loop 47 {
+			if nm_QuestBarLooksRed(Gdip_GetPixel(pBMBar, 190 + (A_Index - 1) * 2, sampleY)) {
 				redSamples++
 				break 2
 			}
@@ -24224,7 +24497,7 @@ nm_QuestGatherCompletionCandidate(questType){
 		hudStatus := nm_QuestHudObjectiveStatus(questType, objective[1])
 		if (hudStatus = 0)
 			return 0
-		return (barStatus = "NeedsSync" || hudStatus = 1) ? 1 : 0
+		return (hudStatus = 1) ? 1 : 0
 	}
 	return 0
 }
@@ -24232,13 +24505,13 @@ nm_QuestGatherCompletionCandidate(questType){
 nm_QuestHasReadyStep(questType){
 	global QuestGatherField, QuestAnt, QuestRedBoost, QuestFeed
 	global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
-	global RileyLadybugs, RileyScorpions, RileyAll
+	global RileyLadybugs, RileyScorpions, RileyAll, RileyRageSnail
 	if (QuestGatherField != "None")
 		return 1
 	if (questType = "Polar")
 		return (QuestLadybugs || QuestRhinoBeetles || QuestSpider || QuestMantis || QuestScorpions || QuestWerewolf) ? 1 : 0
 	if (questType = "Riley")
-		return (QuestAnt || QuestRedBoost || QuestFeed != "None" || RileyLadybugs || RileyScorpions || RileyAll) ? 1 : 0
+		return (QuestAnt || QuestRedBoost || QuestFeed != "None" || RileyLadybugs || RileyScorpions || RileyAll || RileyRageSnail) ? 1 : 0
 	return 0
 }
 nm_PolarQuestEnabled() {
@@ -24383,7 +24656,12 @@ if(Qfound[1]=0){
 		polarQuestNames := []
 		for key in PolarBear
 			polarQuestNames.Push(key)
-		polarQuestMatch := nm_OCRMatchNames(polarQuestNames, 0, Max(0, PolarStart[3]-30), 306, 30, windowX, windowY, 2)
+		; read the title line itself first (Qfound is where the "Polar Bear" title text was found), then the band above the objectives
+		polarQuestMatch := nm_OCRMatchNames(polarQuestNames, 0, Max(0, Qfound[3]-8), 306, 40, windowX, windowY, 2)
+		if !polarQuestMatch
+			polarQuestMatch := nm_OCRMatchNames(polarQuestNames, 0, Max(0, PolarStart[3]-30), 306, 30, windowX, windowY, 2)
+		if !polarQuestMatch
+			polarQuestMatch := nm_OCRMatchNames(polarQuestNames, 0, Max(0, Qfound[3]-20), 306, 90, windowX, windowY, 3)
 		PolarNameFound := 0
 		for key, value in PolarBear {
 			if polarQuestMatch {
@@ -24456,6 +24734,7 @@ if(Qfound[1]=0){
 			IniWrite PolarQuestProgress, "settings\nm_config.ini", "Quests", "PolarQuestProgress"
 			MainGui["PolarQuestProgress"].Text := StrReplace(PolarQuestProgress, "|", Chr(10))
 			nm_OCR_Log("Polar quest title was visible but its quest name could not be matched")
+			nm_QuestLog("Polar name unreadable: title line y=" Qfound[3] " objectives start y=" PolarStart[3] " (gap image " (PolarStart[1] = 0 && PolarStart[2] != 0 ? "found" : "not found") ")")
 			nm_OpenMenu()
 			return
 		}
@@ -24624,6 +24903,7 @@ nm_RileyQuestProg(){
 	global RileyQuestComplete:=2
 	global RileyQuestProgress
 	global RileyQuestScanValid, QuestBarLastSamples
+	global RileyRageSnail, RileyRageSnailCheck, RileyRageSnailSkipUntil
 	RileyQuestScanValid := 0
 	global QuestAnt:=0
 	global QuestRedBoost:=0
@@ -24872,7 +25152,9 @@ nm_RileyQuestProg(){
 			else if (barStatus = "Complete")
 				status := "Complete"
 			else if (barStatus = "NeedsSync")
-				status := "Complete"
+				; a full BRIGHT green bar is just "almost full" (e.g. 864/865), the finished state is the darker green;
+				; only trust it when the counter/"Complete" text on the row confirms it
+				status := (hudObjectiveStatus = 1) ? "Complete" : "Incomplete"
 			else if (hudObjectiveStatus = 0)
 				status := "Incomplete"
 			else if (hudObjectiveStatus = 1)
@@ -24950,6 +25232,10 @@ nm_RileyQuestProg(){
 			else
 				rileyProgress:=(rileyProgress . newline . action . " " . (where = "None" ? "Any" : where) . ": " . completeness)
 		}
+		; Rampage "Kill All": optionally farm rage tokens from the Stump Snail instead of running every mob
+		RileyRageSnail := 0
+		if (RileyAll && RileyRageSnailCheck && RileyQuest = "Rampage" && nowUnix() >= RileyRageSnailSkipUntil)
+			RileyRageSnail := 1, RileyAll := 0
         ; Prefer field-specific objectives that also advance broad red collection goals.
         if (RileyQuest = "Petals") {
             if (rileyQuestStatuses[2] != "Complete") {
@@ -24966,10 +25252,10 @@ nm_RileyQuestProg(){
 		IniWrite rileyProgress, "settings\nm_config.ini", "Quests", "RileyQuestProgress"
 		MainGui["RileyQuestProgress"].Text := StrReplace(rileyProgress, "|", "`n")
 		nm_QuestLog("Riley scan: " StrReplace(rileyProgress, "|", " / ") " => gather=" QuestGatherField " slot=" QuestGatherFieldSlot)
-		if(RileyLadybugs=0 && RileyScorpions=0 && RileyAll=0 && QuestGatherField="None" && QuestAnt=0 && QuestRedBoost=0 && QuestFeed="None" && QuestRedAnyField=0){
+		if(RileyLadybugs=0 && RileyScorpions=0 && RileyAll=0 && RileyRageSnail=0 && QuestGatherField="None" && QuestAnt=0 && QuestRedBoost=0 && QuestFeed="None" && QuestRedAnyField=0){
 			RileyQuestComplete:=1
 		} else { ;check if all doable things are done and everything else is on cooldown
-			if(QuestGatherField!="None" || (QuestAnt && (nowUnix()-LastAntPass)<7200) || (RileyLadybugs && (nowUnix()-LastBugrunLadybugs)<floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (RileyScorpions && (nowUnix()-LastBugrunScorpions)<floor(1230*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01)))) { ;there is at least one thing no longer on cooldown
+			if(QuestGatherField!="None" || RileyRageSnail || (QuestAnt && (nowUnix()-LastAntPass)<7200) || (RileyLadybugs && (nowUnix()-LastBugrunLadybugs)<floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (RileyScorpions && (nowUnix()-LastBugrunScorpions)<floor(1230*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01)))) { ;there is at least one thing no longer on cooldown
 				RileyQuestComplete:=0
 			} else {
 				RileyQuestComplete:=2
@@ -25015,6 +25301,11 @@ nm_RileyQuest(turnInOnly := 0){
 			nm_Collect()
 		if(QuestRedBoost)
 			nm_ToAnyBooster()
+		if (RileyRageSnail) {
+			nm_RileyRageSnail()
+			if nm_NightInterrupt()
+				return
+		}
 		if((RileyLadybugs && (nowUnix()-LastBugrunLadybugs)>floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))) || (RileyScorpions && (nowUnix()-LastBugrunScorpions)>floor(1230*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01)))) {
 			nm_Bugrun()
 		}
@@ -25034,6 +25325,197 @@ nm_RileyQuest(turnInOnly := 0){
 				IniWrite SessionQuestsComplete, "settings\nm_config.ini", "Status", "SessionQuestsComplete"
 			}
 		}
+	}
+}
+; creates the cycled walk used while fighting the Stump Snail: it runs the pattern chosen for the Stump field
+; (Gather tab / field_config.ini), falling back to the old built-in route if that pattern is Stationary or missing
+nm_createSnailWalk(fallbackMovement){
+	global TCFBKey, AFCFBKey, TCLRKey, AFCLRKey ; nm_KeyVars() reads these when it builds the walk script
+	fd := FieldDefault["Stump"]
+	pat := fd["pattern"]
+	if (pat = "Stationary") || !patterns.Has(pat)
+	{
+		nm_createWalk(fallbackMovement, "snail")
+		return
+	}
+	psize := fd["size"]
+	size := (psize="XS") ? 0.25 : (psize="S") ? 0.5 : (psize="L") ? 1.5 : (psize="XL") ? 2 : 1
+	invFB := fd["invertFB"], invLR := fd["invertLR"]
+	TCFBKey := invFB ? BackKey : FwdKey
+	AFCFBKey := invFB ? FwdKey : BackKey
+	TCLRKey := invLR ? RightKey : LeftKey
+	AFCLRKey := invLR ? LeftKey : RightKey
+	nm_createWalk(patterns[pat], "snail",
+		(
+		'
+		size:=' size '
+		reps:=' fd["width"] '
+		facingcorner:=0
+
+		FieldName:="Stump"
+		FieldPattern:="' pat '"
+		FieldPatternSize:="' psize '"
+		FieldPatternReps:=' fd["width"] '
+		FieldPatternShift:=' fd["shiftlock"] '
+		FieldPatternInvertFB:=' invFB '
+		FieldPatternInvertLR:=' invLR '
+		FieldUntilMins:=' fd["gathertime"] '
+		FieldUntilPack:=' fd["percent"] '
+		FieldReturnType:="' fd["convert"] '"
+		FieldSprinklerLoc:="' fd["sprinkler"] '"
+		FieldSprinklerDist:=' fd["distance"] '
+		FieldRotateDirection:="' fd["camera"] '"
+		FieldRotateTimes:=' fd["turns"] '
+		FieldDriftCheck:=' fd["drift"] '
+		nm_CameraRotation(Dir, count) {
+			Static LR := 0, UD := 0, init := OnExit((*) => send("{" Rot%(LR > 0 ? "Left" : "Right")% " " Mod(Abs(LR), 8) "}{" Rot%(UD > 0 ? "Up" : "Down")% " " Abs(UD) "}"), -1)
+			send "{" Rot%Dir% " " count "}"
+			Switch Dir,0 {
+				Case "Left": LR -= count
+				Case "Right": LR += count
+				Case "Up": UD -= count
+				Case "Down": UD += count
+			}
+		}
+		'
+		)
+	)
+}
+
+; Riley "Rampage" quest: instead of running every mob for the "Kill All" objective, fight the Stump Snail (if it is alive)
+; for rage tokens until the objective is done. Falls back to the normal mob runs when the snail is missing.
+nm_RileyRageSnail(){
+	global RileyRageSnail, RileyAll, RileyRageSnailSkipUntil, RileyRageSnailLast, TotalBossKills, SessionBossKills, LastStumpSnail
+	global youDied
+	RileyRageSnailLast := nowUnix()
+	nm_Reset(1, Min(20000, (50-HiveBees)*1000))
+	nm_setStatus("Traveling", "Stump Snail (Riley Rampage rage tokens)")
+	nm_gotoField("stump")
+
+	nm_setStatus("Searching", "Stump Snail")
+	found := 0
+	Loop 20
+	{
+		if (nm_HealthDetection().Length > 0)
+		{
+			found := 1
+			break
+		}
+		Sleep 150
+	}
+	if !found
+	{
+		RileyRageSnailSkipUntil := nowUnix() + 7200
+		RileyRageSnail := 0, RileyAll := 1
+		nm_setStatus("Missing", "Stump Snail`nUsing the normal mob runs for the Riley Rampage quest")
+		return
+	}
+
+	; walk up to the snail
+	movement := nm_Walk(1, FwdKey)
+	nm_createWalk(movement, "snailWalk")
+	KeyWait "F14", "D T5 L"
+	KeyWait "F14", "T60 L"
+	nm_endWalk()
+
+	movement :=
+	(
+	nm_Walk(2.5, RightKey) "
+	" nm_Walk(2.5, FwdKey) "
+	" nm_Walk(2.5, Leftkey) "
+	" nm_Walk(5, BackKey) "
+	" nm_Walk(2.5, Leftkey) "
+	" nm_Walk(2.5, FwdKey) "
+	" nm_Walk(5, RightKey) "
+	" nm_Walk(2.5, BackKey) "
+	" nm_Walk(2.5, Leftkey) "
+	" nm_Walk(5, FwdKey) "
+	" nm_Walk(2.5, Leftkey) "
+	" nm_Walk(2.5, BackKey) "
+	" nm_Walk(2.5, Rightkey)
+	)
+
+	nm_setStatus("Attacking", "Stump Snail (Riley Rampage rage tokens)")
+	Ssdead := 0
+	startTick := lastScan := A_TickCount
+	Send "{" SC_1 "}"
+	loop 2
+		Send "{" RotUp "}"
+	inactiveHoney := 0
+	loop
+	{
+		if (SprinklerType = "Supreme")
+		{
+			if (currentWalk.name != "snail")
+				nm_createSnailWalk(movement)
+			else
+				Send "{F13}" ; start new cycle
+			KeyWait "F14", "D T5 L" ; wait for pattern start
+		}
+		Click "Down"
+		Loop 600
+		{
+			Sleep 50
+			If ((nm_AmuletPrompt(((ShellAmuletMode = 1) ? 1 : 3), "Shell")) = 1)
+			{
+				Ssdead := 1
+				Send "{" RotDown " 2}"
+				break 2
+			}
+			if((Mod(A_Index, 10) = 0) && (not nm_activeHoney())){
+				inactiveHoney++
+				if (inactiveHoney>=10)
+					break 2
+			}
+			if(Mod(A_Index, 20) = 0){
+				if (disconnectCheck())
+					break
+				if nm_MondoInterrupt()
+					break
+			}
+			if(youDied)
+				break 2
+			if nm_NightInterrupt() {
+				nm_endWalk()
+				Click "Up"
+				return
+			}
+			if (SprinklerType = "Supreme")
+			{
+				if (!GetKeyState("F14") || A_Index = 600)
+				{
+					nm_fieldDriftCompensation()
+					Break
+				}
+			}
+		}
+		Click "Up"
+		; 25 minute safety limit
+		if ((A_TickCount - startTick) > 1500000)
+			break
+		; check the quest every ~75 s: stop as soon as the Kill All objective is done
+		if ((A_TickCount - lastScan) > 75000)
+		{
+			nm_RileyQuestProg()
+			lastScan := A_TickCount
+			if (!RileyRageSnail)
+				break
+		}
+	}
+	nm_endWalk()
+	Click "Up"
+
+	if (Ssdead) {
+		TotalBossKills:=TotalBossKills+1
+		SessionBossKills:=SessionBossKills+1
+		PostSubmacroMessage("StatMonitor", 0x5555, 1, 1)
+		IniWrite TotalBossKills, "settings\nm_config.ini", "Status", "TotalBossKills"
+		IniWrite SessionBossKills, "settings\nm_config.ini", "Status", "SessionBossKills"
+		LastStumpSnail:=nowUnix()
+		IniWrite LastStumpSnail, "settings\nm_config.ini", "Collect", "LastStumpSnail"
+		; the snail is dead for days: use the normal mob runs from now on
+		RileyRageSnailSkipUntil := nowUnix() + 345600
+		RileyRageSnail := 0, RileyAll := 1
 	}
 }
 nm_BuckoQuestProg(){
@@ -26491,7 +26973,10 @@ ba_planter(){
 			if((PlanterHarvestTime%A_Index% < nowUnix()) && (PlanterName%A_Index%!="None") && (PlanterField%A_Index%!="None")){
 				i := A_Index
 				Loop 5 {
-					if (ba_harvestPlanter(i) = 1)
+					harvestResult := ba_harvestPlanter(i)
+					if (harvestResult = 2) ; deferred (still growing): carry on with the other slots
+						break
+					if (harvestResult = 1)
 						break
 					if (A_Index = 5) {
 						nm_setStatus("Error", "Failed to harvest " PlanterName%i% " in " PlanterField%i% "!")
@@ -27320,18 +27805,23 @@ ba_harvestPlanter(planterNum){
 		Sleep 50 ; wait for game to update frame
 		GetRobloxClientPos(hwnd)
 		if ((HarvestFullGrown = 1) && !PlanterHarvestNow%planterNum%) {
-			loop 3 {
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 5, , 3) = 1) {
-					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
-					Sleep 150
-					Click
-					sleep 100
+			; An unfinished planter shows a Yes/No prompt. Decline it (centre of the red No button) and retry this slot in 10 minutes.
+			Loop 8 {
+				if ((declined := nm_DeclineGrowingPlanter()) != 0) {
 					MouseMove windowX+350, windowY+offsetY+100
-					Gdip_DisposeImage(pBMScreen)
-					break
+					PlanterHarvestTime%planterNum% := nowUnix() + 600 ; fallback if the growth % can't be read
+					IniWrite PlanterHarvestTime%planterNum%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" planterNum
+					if (declined = 1) {
+						; read the real growth % off the planter and work out the time left from the planter + field grow time
+						Sleep 300
+						nm_PlanterTimeUpdate(fieldName, 1, 1, planterNum)
+						nm_setStatus("Deferred", planterName " is still growing; retrying in " Max(1, Round((PlanterHarvestTime%planterNum% - nowUnix())/60)) " minutes")
+					}
+					else
+						nm_setStatus("Warning", planterName " is still growing and the No button would not click; retrying in 10 minutes")
+					return 2
 				}
-				Gdip_DisposeImage(pBMScreen)
+				Sleep 150
 			}
 		}
 		else {
@@ -28206,8 +28696,12 @@ start(*){
 	;addition warnings after roblox window is confirmed
 	if !ForceStart {
 		;check UIPI
+		; only warn if the message was blocked AND the Roblox window is really elevated (a missing or still-loading window also makes the post fail)
+		uipiBlocked := 0
 		try PostMessage 0x100, 0x7, 0, , "ahk_id " hRoblox
-		catch {
+		catch
+			uipiBlocked := (hRoblox && WinExist("ahk_id " hRoblox) && (nm_RobloxElevated(hRoblox) != 0))
+		if uipiBlocked {
 			if !RemoteStart 
 				MsgBox "
 				(
@@ -28271,6 +28765,7 @@ start(*){
 	global RileyLadybugs:=0
 	global RileyScorpions:=0
 	global RileyAll:=0
+	global RileyRageSnail:=0, RileyRageSnailSkipUntil:=0, RileyRageSnailLast:=0
 	global GatherFieldBoosted:=0
 	global GatherFieldBoostedStart:=nowUnix()-3600
 	global ConvertGatherFlag:=0

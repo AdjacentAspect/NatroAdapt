@@ -1988,6 +1988,22 @@ SendHourlyReport(previewOutputPath := "")
 		return previewOutputPath
 	}
 
+	; save a local copy for the hourly report gallery (settings\hourly_reports); a failure here must never stop the Discord report
+	try
+	{
+		galleryDeltas := []
+		for i,j in stats
+		{
+			delta := 0
+			try delta := j[2] - stats_old[i][2]
+			galleryDeltas.Push(delta)
+		}
+		StatMonitor_SaveHourlyGallery(pBMReport, Map("ts", unix_now, "honey", honey_earned, "avg", honey_average, "total", current_honey
+			, "change", honey_change, "gather", hour_gather_time, "convert", hour_convert_time, "other", hour_other_time, "deltas", galleryDeltas))
+	}
+	catch as e
+		try FileAppend(FormatTime(A_Now, "yyyy-MM-dd HH:mm:ss") "  hourly gallery save failed: " e.Message " (" e.What ", line " e.Line ")`n", A_WorkingDir "\settings\hourly_gallery_errors.txt")
+
 	webhook := IniRead("settings\nm_config.ini", "Status", "webhook")
 	bottoken := IniRead("settings\nm_config.ini", "Status", "bottoken")
 	discordMode := IniRead("settings\nm_config.ini", "Status", "discordMode")
@@ -2150,6 +2166,86 @@ SendHourlyReport(previewOutputPath := "")
 		buffMap.Clear()
 	}
 }
+
+/*************************************************************************************************************
+* @description: saves a local copy of an hourly report for the Hourly Gallery (settings\hourly_reports):
+*   img\<id>.jpg    the whole report, scaled down
+*   thumb\<id>.jpg  the "LAST HOUR" panel (honey earned that hour)
+*   index.js        one line per report, loaded by gallery.html
+* @param: pBitmap is the finished report bitmap, info is a Map of the numbers shown in that report
+*************************************************************************************************************/
+StatMonitor_SaveHourlyGallery(pBitmap, info)
+{
+	global stat_regions
+	static maxFullWidth := 3000, thumbWidth := 640
+
+	baseDir := A_WorkingDir "\settings\hourly_reports"
+	DirCreate(baseDir "\img")
+	DirCreate(baseDir "\thumb")
+
+	id := Integer(info["ts"])
+	imgFile := baseDir "\img\" id ".jpg"
+	thumbFile := baseDir "\thumb\" id ".jpg"
+	srcW := Gdip_GetImageWidth(pBitmap), srcH := Gdip_GetImageHeight(pBitmap)
+
+	; whole report, scaled down (the original is huge)
+	fullW := Min(maxFullWidth, srcW), fullH := Max(1, Round(srcH * fullW / srcW))
+	pBMFull := Gdip_CreateBitmap(fullW, fullH)
+	GF := Gdip_GraphicsFromImage(pBMFull)
+	Gdip_SetInterpolationMode(GF, 7)
+	Gdip_DrawImage(GF, pBitmap, 0, 0, fullW, fullH, 0, 0, srcW, srcH)
+	Gdip_DeleteGraphics(GF)
+	try FileDelete(imgFile)
+	fullResult := Gdip_SaveBitmapToFile(pBMFull, imgFile, 80)
+	Gdip_DisposeImage(pBMFull)
+	if (fullResult)
+		throw Error("Failed to save hourly gallery image.", -1, "Gdip_SaveBitmapToFile result: " fullResult)
+
+	; thumbnail: the LAST HOUR panel
+	thumbOk := 0
+	try
+	{
+		r := stat_regions["lasthour"]
+		rx := Max(0, r[1]), ry := Max(0, r[2])
+		rw := Min(r[3], srcW - rx), rh := Min(r[4], srcH - ry)
+		if (rw > 10 && rh > 10)
+		{
+			thumbW := Min(thumbWidth, rw), thumbH := Max(1, Round(rh * thumbW / rw))
+			pBMThumb := Gdip_CreateBitmap(thumbW, thumbH)
+			GT := Gdip_GraphicsFromImage(pBMThumb)
+			Gdip_SetInterpolationMode(GT, 7)
+			Gdip_DrawImage(GT, pBitmap, 0, 0, thumbW, thumbH, rx, ry, rw, rh)
+			Gdip_DeleteGraphics(GT)
+			try FileDelete(thumbFile)
+			thumbOk := !Gdip_SaveBitmapToFile(pBMThumb, thumbFile, 85)
+			Gdip_DisposeImage(pBMThumb)
+		}
+	}
+
+	; index entry (plain numbers and fixed strings only, so the line is always valid JavaScript)
+	thumbDir := thumbOk ? "thumb" : "img"
+	deltas := ""
+	for v in info["deltas"]
+		deltas .= ((A_Index > 1) ? "," : "") . Round(v)
+	line := 'HOURLY_REPORTS.push({"id":' id
+		. ',"ts":' id
+		. ',"honey":' Format("{:.0f}", info["honey"])
+		. ',"avg":' Format("{:.0f}", info["avg"])
+		. ',"total":' Format("{:.0f}", info["total"])
+		. ',"change":"' RegExReplace(info["change"], "[^0-9+\-%.]") '"'
+		. ',"gather":' Round(info["gather"])
+		. ',"convert":' Round(info["convert"])
+		. ',"other":' Round(info["other"])
+		. ',"deltas":[' deltas ']'
+		. ',"img":"img/' id '.jpg"'
+		. ',"thumb":"' thumbDir '/' id '.jpg"'
+		. '});'
+	FileAppend(line "`n", baseDir "\index.js", "UTF-8-RAW")
+
+	; keep the gallery page next to the data up to date
+	try FileCopy(A_WorkingDir "\Assets\hourly_gallery.html", baseDir "\gallery.html", 1)
+}
+
 
 StatMonitor_CreateHourlyAttachmentStream(pBitmap, &attachmentName, &attachmentContentType, &attachmentSize, &pngSize) {
 	static sizeLimit := 7900000

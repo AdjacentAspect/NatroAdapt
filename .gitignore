@@ -52,3 +52,6 @@ MMScreenshots/*
 /tools/OCR_debug/
 *.log.old
 *_debug.txt.old
+# Release zips and scratch files (never commit these)
+*.zip
+Claude outputs/

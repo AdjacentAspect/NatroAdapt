@@ -46,7 +46,8 @@ ReconnectMin := A_Args[8]
 EmergencyBalloonPingCheck := A_Args[9]
 ConvertBalloon := A_Args[10]
 NightMemoryMatchCheck := A_Args[11]
-NightAnnouncementCheck := A_Args[12]
+; natro_macro passes this as the 13th argument (the 12th is a spare "0"), so night announcements must be read from 13
+NightAnnouncementCheck := A_Args.Has(13) ? A_Args[13] : (A_Args.Has(12) ? A_Args[12] : 0)
 
 pToken := Gdip_Startup()
 bitmaps := Map(), bitmaps.CaseSense := 0
@@ -199,12 +200,25 @@ nm_popStarCheck(){
 nm_CheckNight() {
 	global NightAnnouncementCheck
 	static nightConfidence := 0, NightLastDetected := 0, LastNightState := 0
+	; timing diagnostics: when the scene last looked like day, when it first looked dim, and when night was announced
+	static lastBrightTime := 0, firstDimTime := 0, detectedAt := 0, brightRun := 0
 	; 0 = day, 1 = night, 2 = dusk
 	night := 0
 
+	; Read the night announcement setting straight from the config every 30 s instead of trusting the launch
+	; argument alone, so a missed/changed argument can never leave night detection silently off.
+	static lastCfgRead := 0, startLogged := 0, lastIdleLog := 0
+	if (nowUnix() - lastCfgRead >= 30) {
+		lastCfgRead := nowUnix()
+		try NightAnnouncementCheck := IniRead(A_ScriptDir "\..\settings\nm_config.ini", "Status", "NightAnnouncementCheck", NightAnnouncementCheck)
+	}
+	if !startLogged {
+		startLogged := 1
+		nm_NightLog("night check started: announce=" NightAnnouncementCheck " stinger=" (IsSet(StingerCheck) ? StingerCheck : "?") " nmm=" (IsSet(NightMemoryMatchCheck) ? NightMemoryMatchCheck : "?"))
+	}
 
-	if !StingerCheck && !NightMemoryMatchCheck && !NightAnnouncementCheck
-		return
+	; Night detection always runs now (it used to stop when Stinger / Night Memory Match / Night announcement were all off,
+	; which left the macro blind to night). Those options only decide what happens after night is detected.
 
 	; Nighttime can change the scene to a uniform purple/blue shade, or leave it broadly dark.
 	; The old day-image veto was too broad: one tiny daytime-looking patch could block every night sample.
@@ -218,8 +232,21 @@ nm_CheckNight() {
 		; brightness hovers around 55-85 with occasional brighter frames, while daytime stays above ~105. A near-black
 		; frame (reset/loading fade) is ignored.
 		static recent := []
-		if (medianLum >= 30)
+		if (medianLum >= 30) {
 			recent.Push([A_TickCount, medianLum])
+			nowT := nowUnix()
+			if (medianLum > 100) {
+				lastBrightTime := nowT, firstDimTime := 0
+				if (detectedAt && medianLum > 110 && ++brightRun >= 2) {
+					nm_NightLog("NIGHT ENDED: bright again " (nowT - detectedAt) " s after it was detected (night lasts about 155 s)")
+					detectedAt := 0
+				}
+			} else {
+				brightRun := 0
+				if !firstDimTime
+					firstDimTime := nowT
+			}
+		}
 		while (recent.Length && (A_TickCount - recent[1][1] > 30000 || recent.Length > 5))
 			recent.RemoveAt(1)
 		avgLum := 0, darkCount := 0
@@ -240,8 +267,15 @@ nm_CheckNight() {
 			lastLogKey := logKey, lastLogTime := nowUnix()
 		}
 
-	} else if (nightConfidence > 0)
-		nightConfidence--
+	} else {
+		if (nightConfidence > 0)
+			nightConfidence--
+		; heartbeat so the log shows the check is alive even when nothing is being sampled
+		if (nowUnix() - lastIdleLog >= 180) {
+			lastIdleLog := nowUnix()
+			nm_NightLog("idle: not gathering/converting (state=" state ")")
+		}
+	}
 
 	; max confidence (first trigger) or within 5 mins of last detection means night
 	night := (nightConfidence >= 6 || nowUnix()-NightLastDetected < 300) ? 1 : (nightConfidence > 1 ? 2 : 0)
@@ -249,7 +283,12 @@ nm_CheckNight() {
 	if night = 1 {
 		nightConfidence := 0
 		if (nowUnix()-NightLastDetected > 300 || nowUnix()-NightLastDetected < 0) {
-			NightLastDetected := nowUnix()
+			NightLastDetected := detectedAt := nowUnix()
+			brightRun := 0
+			; the night began somewhere between the last bright reading and the first dim one, so the delay is a range
+			minDelay := firstDimTime ? (detectedAt - firstDimTime) : "?"
+			maxDelay := lastBrightTime ? (detectedAt - lastBrightTime) : "?"
+			nm_NightLog("NIGHT DETECTED: " minDelay "-" maxDelay " s after it began (first dim reading " minDelay " s ago, last day reading " maxDelay " s ago); about " (maxDelay = "?" ? "?" : Max(0, 155 - maxDelay)) "-" (minDelay = "?" ? "?" : Max(0, 155 - minDelay)) " s of night left before the macro even reacts")
 			if WinExist("natro_macro ahk_class AutoHotkey") {
 				if StingerCheck || NightMemoryMatchCheck
 					PostMessage 0x5552, 368, night
